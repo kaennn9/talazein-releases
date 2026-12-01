@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>talazein — تحميل</title>
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  background: radial-gradient(1200px 600px at 50% -10%, #1f3b5c 0%, #0e1621 55%, #070b10 100%);
+  color: #e9eef5; padding: 32px 18px;
+}
+.wrap { width: 100%; max-width: 760px; }
+h1 { font-size: 40px; margin: 0 0 6px; letter-spacing: .5px; }
+.sub { color: #93a4b8; margin: 0 0 30px; font-size: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.card {
+  background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09);
+  border-radius: 18px; padding: 26px; transition: .18s ease;
+}
+.card:hover { background: rgba(255,255,255,.075); border-color: rgba(90,170,255,.45); transform: translateY(-2px); }
+.plat { font-size: 13px; color: #6fa8ff; letter-spacing: 1.5px; text-transform: uppercase; }
+.name { font-size: 24px; font-weight: 700; margin: 8px 0 4px; }
+.meta { color: #8fa0b3; font-size: 14px; margin-bottom: 20px; }
+a.btn {
+  display: block; text-align: center; text-decoration: none; font-weight: 700; font-size: 17px;
+  padding: 14px 18px; border-radius: 12px; color: #fff;
+  background: linear-gradient(180deg, #2f8bff, #1f6fe0);
+  box-shadow: 0 8px 24px rgba(47,139,255,.25);
+}
+a.btn.alt { background: linear-gradient(180deg, #21c07a, #159a5f); box-shadow: 0 8px 24px rgba(33,192,122,.22); }
+a.btn:hover { filter: brightness(1.08); }
+.note { margin-top: 28px; color: #7d8ea1; font-size: 13px; line-height: 1.9; }
+.note b { color: #b9c7d8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>talazein</h1>
+  <p class="sub">حمّل النسخة المناسبة لجهازك مباشرة — بدون حساب ولا خطوات زيادة.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="plat">Android</div>
+      <div class="name">نسخة الأندرويد</div>
+      <div class="meta">APK — أندرويد 7 وأحدث — arm64</div>
+      <a class="btn alt" href="https://github.com/kaennn9/talazein-releases/releases/latest/download/talazein-android-arm64.apk">تحميل APK</a>
+    </div>
+
+    <div class="card">
+      <div class="plat">Windows</div>
+      <div class="name">نسخة الكمبيوتر</div>
+      <div class="meta">Setup — ويندوز 10/11 — 64-bit</div>
+      <a class="btn" href="https://github.com/kaennn9/talazein-releases/releases/latest/download/talazein-setup-x64.exe">تحميل Setup.exe</a>
+    </div>
+  </div>
+
+  <p class="note">
+    <b>ملاحظات سريعة:</b><br>
+    • الروابط دي دايمًا بتجيب أحدث إصدار تلقائيًا.<br>
+    • على أندرويد: اسمح بـ «تثبيت من مصادر غير معروفة» لما يطلبه النظام.<br>
+    • على ويندوز: لو ظهرت رسالة SmartScreen اضغط More info ثم Run anyway.<br>
+    • التحديثات بتتثبت فوق النسخة القديمة من غير ما تمسح بياناتك.
+  </p>
+</div>
+</body>
+</html>
