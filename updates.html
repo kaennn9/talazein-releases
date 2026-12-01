@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=8">
 </head>
 <body>
 <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
@@ -96,9 +96,9 @@
           <div class="ver-body">
             <ul>
               <li><b>بناء معزول:</b> كل إصدار بيتبني في بيئة نظيفة من الصفر، من غير أي ملفات محلية.</li>
-              <li><b>إعدادات محمية:</b> أي إعدادات حساسة بتوصل للبناء بشكل محمي، ومش بتتخزن في السورس.</li>
-              <li><b>فحص بعد البناء:</b> خطوة آلية بتتأكد إن الملفات النهائية مطابقة قبل النشر.</li>
-              <li><b>نشر منفصل:</b> السورس في ريبو خاص، والملفات النهائية بس هي اللي بتتنشر هنا.</li>
+              <li><b>فحص قبل النشر:</b> خطوة آلية بتتأكد إن الملفات النهائية مطابقة، وإن اللي بيوصلك هو اللي اتفحص.</li>
+              <li><b>تسليم نضيف:</b> ملف واحد لكل منصة، من غير أي خطوات زيادة أو ملفات متفرقة.</li>
+              <li><b>تحديثات متسقة:</b> نفس المسار في كل إصدار — من البناء لحد ما التحديث يوصلك.</li>
             </ul>
           </div>
           <div class="ver-foot">
@@ -120,9 +120,9 @@
           <div class="ver-body">
             <ul>
               <li><b>بناء آلي ثابت:</b> نفس خطوات البناء في كل مرة، على بيئة نظيفة — مفيش «شغال عندي». </li>
-              <li><b>توقيع أندرويد ثابت:</b> نفس الـ keystore في كل إصدار، فالتحديث بيتثبّت فوق القديم من غير مسح البيانات.</li>
-              <li><b>إصلاحات بناء:</b> تحديث Android SDK/Build-Tools، و NDK، وتخطي تحقق Gradle wrapper اللي كان بيوقف البناء.</li>
-              <li><b>باتش مكتبات ويندوز:</b> تعديل توافق <code>dav1d</code> مع MSVC عشان البناء يعدّي على بيئة CI.</li>
+              <li><b>تثبيت أندرويد أنعم:</b> التحديث بيتثبّت فوق النسخة القديمة من غير مسح البيانات أو إعداد الحساب من جديد.</li>
+              <li><b>توافق أوسع:</b> دعم أحدث إصدارات أندرويد، وتحديث أدوات البناء لضمان استقرار التثبيت.</li>
+              <li><b>استقرار ويندوز:</b> تحديث مكتبات الوسائط عشان التشغيل يفضل سلس على الأجهزة المختلفة.</li>
             </ul>
           </div>
           <div class="ver-foot">
@@ -143,7 +143,6 @@
           <div class="ver-body">
             <ul>
               <li><b>نقطة البداية:</b> تفريع كامل من Telegram Desktop و exteraGram تحت GPLv3، مع الحفاظ على الإشعارات والتراخيص.</li>
-              <li><b>تجهيز القنوات:</b> ريبو خاص للسورس، وريبو عام للملفات بس — عشان كل حاجة تفضل منفصلة عن أي وصول عام.</li>
               <li><b>هوية مؤقتة:</b> اسم ولوجو مبدئي، وبعدها اتبدلوا بالهوية النهائية في 7.4.4.4.</li>
             </ul>
           </div>
@@ -205,7 +204,7 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
 </button>
 
-<script src="assets/app.js?v=7" defer></script>
-<script src="assets/pages.js?v=7" defer></script>
+<script src="assets/app.js?v=8" defer></script>
+<script src="assets/pages.js?v=8" defer></script>
 </body>
 </html>
