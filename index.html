@@ -4,74 +4,239 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>telenex — تحميل</title>
-<style>
-:root { color-scheme: dark; }
-* { box-sizing: border-box; }
-body {
-  margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-  background: radial-gradient(1200px 600px at 50% -10%, #1f3b5c 0%, #0e1621 55%, #070b10 100%);
-  color: #e9eef5; padding: 32px 18px;
-}
-.wrap { width: 100%; max-width: 780px; }
-.brand { display: flex; align-items: center; gap: 16px; margin-bottom: 26px; }
-.brand img { width: 78px; height: 78px; border-radius: 20px; }
-h1 { font-size: 40px; margin: 0; letter-spacing: .5px; }
-.sub { color: #93a4b8; margin: 4px 0 0; font-size: 16px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
-.card {
-  background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09);
-  border-radius: 18px; padding: 26px; transition: .18s ease;
-}
-.card:hover { background: rgba(255,255,255,.075); border-color: rgba(90,170,255,.45); transform: translateY(-2px); }
-.plat { font-size: 13px; color: #6fa8ff; letter-spacing: 1.5px; text-transform: uppercase; }
-.name { font-size: 24px; font-weight: 700; margin: 8px 0 4px; }
-.meta { color: #8fa0b3; font-size: 14px; margin-bottom: 20px; }
-a.btn {
-  display: block; text-align: center; text-decoration: none; font-weight: 700; font-size: 17px;
-  padding: 14px 18px; border-radius: 12px; color: #fff;
-  background: linear-gradient(180deg, #2f8bff, #1f6fe0);
-  box-shadow: 0 8px 24px rgba(47,139,255,.25);
-}
-a.btn.alt { background: linear-gradient(180deg, #21c07a, #159a5f); box-shadow: 0 8px 24px rgba(33,192,122,.22); }
-a.btn:hover { filter: brightness(1.08); }
-.note { margin-top: 28px; color: #7d8ea1; font-size: 13px; line-height: 1.9; }
-.note b { color: #b9c7d8; }
-</style>
+<meta name="description" content="telenex — نسخة مراسلة سريعة بحماية حقيقية لمفاتيح API وتحديثات موقّعة. تحميل مباشر لويندوز وأندرويد.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="brand">
-    <img src="logo.png" alt="telenex">
-    <div>
-      <h1>telenex</h1>
-      <p class="sub">حمّل النسخة المناسبة لجهازك مباشرة — بدون حساب ولا خطوات زيادة.</p>
-    </div>
-  </div>
+<div class="aurora"></div>
+<div class="grid-lines"></div>
+<div class="grain"></div>
 
-  <div class="grid">
-    <div class="card">
-      <div class="plat">Android</div>
-      <div class="name">نسخة الأندرويد</div>
-      <div class="meta">APK — أندرويد 7 وأحدث — arm64</div>
-      <a class="btn alt" href="https://github.com/kaennn9/talazein-releases/releases/latest/download/telenex-android-arm64.apk">تحميل APK</a>
+<div class="shell">
+  <nav class="nav">
+    <a class="brand" href="index.html">
+      <img src="logo.png" alt="">
+      <span>telenex</span>
+    </a>
+    <div class="nav-links">
+      <a href="#download">التحميل</a>
+      <a href="#features">المميزات</a>
+      <a href="status.html">الحالة</a>
+      <a href="updates.html">التحديثات</a>
     </div>
+    <a class="nav-cta" href="#download">حمّل الآن</a>
+  </nav>
 
-    <div class="card">
-      <div class="plat">Windows</div>
-      <div class="name">نسخة الكمبيوتر</div>
-      <div class="meta">Setup — ويندوز 10/11 — 64-bit</div>
-      <a class="btn" href="https://github.com/kaennn9/talazein-releases/releases/latest/download/telenex-setup-x64.exe">تحميل Setup.exe</a>
+  <main>
+    <header class="hero">
+      <div class="eyebrow">
+        <span class="dot"></span>
+        <span>الإصدار <b data-version>v7.4.4.4</b></span>
+        <span style="opacity:.45">•</span>
+        <span data-date>—</span>
+      </div>
+
+      <h1><span class="chrome">telenex</span></h1>
+
+      <p class="tag">
+        مراسلة سريعة، بتصميم نضيف، وأمان بيبدأ من أول سطر كود.
+        <b>مفاتيح API مشفّرة</b>، تحديثات موقّعة، وتجربة عربية بالكامل — من غير تعقيد.
+      </p>
+
+      <div class="hero-cta" id="download">
+        <a class="btn btn-android" data-asset="telenex-android-arm64.apk"
+           href="https://github.com/kaennn9/talazein-releases/releases/latest/download/telenex-android-arm64.apk">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg>
+          <span class="txt">تحميل Android<small>APK • arm64 • <span data-size>آخر إصدار</span></small></span>
+        </a>
+        <a class="btn btn-windows" data-asset="telenex-setup-x64.exe"
+           href="https://github.com/kaennn9/talazein-releases/releases/latest/download/telenex-setup-x64.exe">
+          <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.2l7.4-1v7.1H3V5.2zm8.6-1.2L21 2.5v8.8h-9.4V4zm-8.6 8.3h7.4v7.1L3 18.8v-6.5zm8.6 0H21V21l-9.4-1.3v-7.4z"/></svg>
+          <span class="txt">تحميل Windows<small>Setup • x64 • <span data-size>آخر إصدار</span></small></span>
+        </a>
+      </div>
+
+      <div class="release" data-reveal>
+        <div>
+          <div class="k">الإصدار</div>
+          <div class="v" data-version>v7.4.4.4</div>
+        </div>
+        <div>
+          <div class="k">آخر تحديث</div>
+          <div class="v" data-date>—</div>
+        </div>
+        <div>
+          <div class="k">حالة التحميل</div>
+          <div class="v" data-release-state>قيد التجهيز</div>
+        </div>
+        <div>
+          <div class="k">التوقيع</div>
+          <div class="v ok">ثابت</div>
+        </div>
+      </div>
+    </header>
+
+    <section id="features">
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>مش مجرد نسخة تانية.</h2>
+          <p>كل تفصيلة هنا معمولة لسبب: أمان المفاتيح، ثبات التوقيع، وسرعة الوصول للملف.</p>
+        </div>
+        <a href="updates.html">شوف كل التغييرات ←</a>
+      </div>
+
+      <div class="bento">
+        <article class="card span2 tall" data-reveal data-tilt>
+          <div class="ico-lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#8fd8ff" stroke-width="1.6"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.4" fill="#8fd8ff" stroke="none"/></svg>
+          </div>
+          <h3>خزنة مفاتيح API</h3>
+          <p>المفاتيح مش بتتكتب في الكود ولا في الـ binary كنص. بتتولّد وقت البناء كبيانات مشفّرة، وتتفك في الذاكرة وقت التشغيل فقط.</p>
+          <div class="vault">
+            <div class="vault-row"><span>API_ID / API_HASH</span><span class="tag enc">مصدر</span></div>
+            <div class="pulse-line"></div>
+            <div class="vault-row"><span>XOR + rotate + masks</span><span class="tag enc">تشفير</span></div>
+            <div class="pulse-line"></div>
+            <div class="vault-row"><span>الذاكرة المؤقتة</span><span class="tag ok">تشغيل</span></div>
+          </div>
+        </article>
+
+        <article class="card span2" data-reveal data-tilt>
+          <div class="ico-lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="1.6"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3v6h-6"/></svg>
+          </div>
+          <h3>تحديثات بدون وجع</h3>
+          <p>التطبيق بيشوف آخر إصدار من ريبو التحميل، بيتحقق من بصمة SHA-256، وبعدها بس يثبّت. مفيش تحديث عشوائي.</p>
+          <div class="ring">
+            <div class="track" style="--p:100"></div>
+            <div class="lbl">قناة الإصدارات الثابتة<br><span style="color:var(--ink)">stable</span></div>
+          </div>
+        </article>
+
+        <article class="card" data-reveal data-tilt>
+          <div class="ico-lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#9a7bff" stroke-width="1.6"><path d="M12 3l7 3v5.5c0 4.6-3 8.4-7 9.5-4-1.1-7-4.9-7-9.5V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
+          </div>
+          <h3>توقيع APK ثابت</h3>
+          <p>نفس مفتاح التوقيع في كل إصدار، فالتحديث يتثبّت فوق القديم من غير ما تمسح بياناتك.</p>
+        </article>
+
+        <article class="card" data-reveal data-tilt>
+          <div class="ico-lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#8fd8ff" stroke-width="1.6"><path d="M4 5h16M4 12h10M4 19h16"/><path d="M17 9l3 3-3 3"/></svg>
+          </div>
+          <h3>عربي من الأول</h3>
+          <p>واجهة RTL كاملة، خطوط عربية مقروءة، وتفاصيل مش مترجمة حرفيًا.</p>
+        </article>
+
+        <article class="card span2" data-reveal data-tilt>
+          <div class="ico-lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ffc46b" stroke-width="1.6"><path d="M8 21h8M12 17v4"/><path d="M6 3h12v6a6 6 0 0 1-12 0V3z"/><path d="M6 5H3v2a4 4 0 0 0 4 4M18 5h3v2a4 4 0 0 1-4 4"/></svg>
+          </div>
+          <h3>مبني على أساس محترم</h3>
+          <p>مبني على Telegram Desktop و exteraGram، وكل حقوقهم محفوظة تحت GPLv3. الهوية جديدة، الأساس مش مخفي.</p>
+        </article>
+
+        <article class="card" data-reveal data-tilt>
+          <div class="ico-lg">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#3ddc97" stroke-width="1.6"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          </div>
+          <h3>أداء</h3>
+          <p>بناء Release محسّن، بدون إضافات تقيلة، وملفات بحجم معقول.</p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <div class="band" data-reveal>
+        <div>
+          <h2>مفاتيحك مش في الكود.</h2>
+          <p>
+            أغلب النسخ المعدّلة بتسيب API_ID وAPI_HASH كنص واضح، وأي حد بيفتح الملف بياخدهم.
+            هنا المفاتيح بتتحوّل لبيانات مشفّرة وقت البناء، والكود اللي بيفكها مش بيحتفظ بيها كنص ثابت.
+          </p>
+          <ul class="ticks">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg> مفيش مفاتيح مكتوبة في السورس أو الـ git history.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg> فحص آلي بعد البناء إن الهاش مش موجود كنص في الـ exe.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg> تحديثات بتتحقق من البصمة قبل التثبيت.</li>
+          </ul>
+        </div>
+        <pre class="code"><span class="c">// generated at build time — never committed</span>
+<span class="k">namespace</span> TalazeinVault {
+
+<span class="k">inline</span> std::string DecodeApiHash() {
+  <span class="k">static constexpr</span> uint8_t kEnc[<span class="n">32</span>] = { <span class="s">0x9f, 0x12, 0x4c, ...</span> };
+  <span class="k">static constexpr</span> uint8_t kMaskA[<span class="n">32</span>] = { <span class="s">0x31, 0xa7, 0x05, ...</span> };
+  <span class="k">static constexpr</span> uint8_t kMaskB[<span class="n">32</span>] = { <span class="s">0x88, 0x2e, 0xd1, ...</span> };
+  <span class="c">// decode into memory, zero plaintext at rest</span>
+}
+
+}</pre>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>حالة الخدمات</h2>
+          <p>فحص حي من المتصفح — من غير أي بيانات حساب.</p>
+        </div>
+        <a href="status.html">تفاصيل الحالة ←</a>
+      </div>
+      <div class="status-grid" data-reveal>
+        <div class="status" data-service="github"><span class="dot"></span><span>GitHub Releases</span><span class="meta">…</span></div>
+        <div class="status" data-service="telegram"><span class="dot"></span><span>Telegram API</span><span class="meta">…</span></div>
+        <div class="status" data-service="pages"><span class="dot"></span><span>صفحة التحميل</span><span class="meta">…</span></div>
+        <div class="status" data-service="vault"><span class="dot"></span><span>خزنة المفاتيح</span><span class="meta">…</span></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>آخر التغييرات</h2>
+          <p>كل إصدار بيتسجل هنا — إيه اللي اتغير وليه.</p>
+        </div>
+        <a href="updates.html">كل الإصدارات ←</a>
+      </div>
+      <div class="timeline">
+        <article class="entry" data-reveal>
+          <div>
+            <div class="ver">v7.4.4.4 <span class="badge-soft">جديد</span></div>
+            <div class="date" data-date>—</div>
+          </div>
+          <ul>
+            <li><b>هوية telenex:</b> اسم وأيقونة جديدة على أندرويد وويندوز.</li>
+            <li><b>حماية المفاتيح:</b> توليد خزنة مشفّرة وقت البناء بدل التعريفات النصية.</li>
+            <li><b>تحديثات:</b> ربط قناة الإصدارات ببصمة SHA-256.</li>
+            <li><b>أندرويد:</b> توقيع ثابت يسمح بالتحديث فوق النسخة القديمة.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot">
+      <a class="brand" href="index.html"><img src="logo.png" alt=""><span>telenex</span></a>
+      <div class="foot-links">
+        <a href="#download">التحميل</a>
+        <a href="updates.html">التحديثات</a>
+        <a href="status.html">الحالة</a>
+        <a href="https://github.com/kaennn9/talazein-releases" rel="noopener">الملفات</a>
+      </div>
     </div>
-  </div>
-
-  <p class="note">
-    <b>ملاحظات سريعة:</b><br>
-    • الروابط دايمًا بتجيب أحدث إصدار تلقائيًا.<br>
-    • على أندرويد: اسمح بـ «تثبيت من مصادر غير معروفة» لما يطلبه النظام.<br>
-    • على ويندوز: لو ظهرت رسالة SmartScreen اضغط More info ثم Run anyway.<br>
-    • التحديثات بتتثبت فوق النسخة القديمة من غير ما تمسح بياناتك.
-  </p>
+    <div class="fine">
+      © <span data-year>2026</span> telenex. مبني على Telegram Desktop و exteraGram تحت رخصة GPLv3 — كل حقوقهما محفوظة.
+      telenex غير مرتبط رسميًا بـ Telegram. الملفات موقّعة ومتحققة قبل التثبيت.
+    </div>
+  </footer>
 </div>
+
+<script src="assets/app.js" defer></script>
 </body>
 </html>
