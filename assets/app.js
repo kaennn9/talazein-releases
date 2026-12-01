@@ -129,8 +129,20 @@
 
   function initOS() {
     const ua = navigator.userAgent || "";
-    if (/Android/i.test(ua)) document.body.dataset.os = "android";
-    else if (/Windows/i.test(ua)) document.body.dataset.os = "windows";
+    const hint = $("[data-os-hint]");
+    if (/Android/i.test(ua)) {
+      document.body.dataset.os = "android";
+      if (hint) {
+        hint.innerHTML = "الأنسب لجهازك: <b>Android</b> — حمّل ملف APK";
+        hint.hidden = false;
+      }
+    } else if (/Windows/i.test(ua)) {
+      document.body.dataset.os = "windows";
+      if (hint) {
+        hint.innerHTML = "الأنسب لجهازك: <b>Windows</b> — حمّل ملف Setup";
+        hint.hidden = false;
+      }
+    }
   }
 
   function initSpy() {
