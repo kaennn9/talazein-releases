@@ -79,7 +79,77 @@
     const page = await ping(`${location.origin}${location.pathname}?ping=${Date.now()}`, { method: "HEAD" });
     setStatus("pages", page >= 0 ? "ok" : "warn", page >= 0 ? `${page} ms` : "تحقق محلي");
 
-    setStatus("vault", "ok", "مشفّر");
+    setStatus("sign", "ok", "ثابت");
+  }
+
+  /* ---------- shell behaviour ---------- */
+  function initNav() {
+    const nav = $("[data-nav]");
+    const btn = $("[data-nav-toggle]");
+    if (!nav || !btn) return;
+    const close = () => {
+      nav.dataset.open = "false";
+      btn.setAttribute("aria-expanded", "false");
+    };
+    btn.addEventListener("click", () => {
+      const open = nav.dataset.open !== "true";
+      nav.dataset.open = String(open);
+      btn.setAttribute("aria-expanded", String(open));
+    });
+    $$(".nav-links a").forEach((a) => a.addEventListener("click", close));
+    document.addEventListener("click", (e) => {
+      if (nav.dataset.open === "true" && !nav.contains(e.target)) close();
+    });
+    addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  }
+
+  function initProgress() {
+    const bar = $("[data-progress]");
+    if (!bar) return;
+    const onScroll = () => {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      bar.style.width = `${max > 0 ? (h.scrollTop / max) * 100 : 0}%`;
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  function initTotop() {
+    const btn = $("[data-totop]");
+    if (!btn) return;
+    const onScroll = () => btn.classList.toggle("show", scrollY > 620);
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    btn.addEventListener("click", () => {
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+    });
+  }
+
+  function initOS() {
+    const ua = navigator.userAgent || "";
+    if (/Android/i.test(ua)) document.body.dataset.os = "android";
+    else if (/Windows/i.test(ua)) document.body.dataset.os = "windows";
+  }
+
+  function initSpy() {
+    const links = $$(".nav-links a[href^='#']");
+    if (!links.length || !("IntersectionObserver" in window)) return;
+    const map = new Map();
+    links.forEach((a) => {
+      const el = $(a.getAttribute("href"));
+      if (el) map.set(el, a);
+    });
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        links.forEach((l) => l.classList.remove("active"));
+        const a = map.get(e.target);
+        if (a) a.classList.add("active");
+      });
+    }, { rootMargin: "-35% 0px -55% 0px" });
+    map.forEach((_, el) => io.observe(el));
   }
 
   /* ---------- motion ---------- */
@@ -129,6 +199,11 @@
     initPointer();
     initTilt();
     initYear();
+    initNav();
+    initProgress();
+    initTotop();
+    initOS();
+    initSpy();
     if ($("[data-asset]")) loadRelease();
     if ($("[data-service]")) checkServices();
     const refresh = $("[data-refresh]");
