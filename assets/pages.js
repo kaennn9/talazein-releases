@@ -11,6 +11,13 @@
     if (!chips.length || !items.length) return;
     const empty = $("[data-log-empty]");
 
+    const countFor = (tag) =>
+      tag === "all" ? items.length : items.filter((item) => (item.dataset.tags || "").split(/\s+/).includes(tag)).length;
+    chips.forEach((chip) => {
+      const n = $(".n", chip);
+      if (n) n.textContent = String(countFor(chip.dataset.filter));
+    });
+
     const apply = (tag) => {
       let shown = 0;
       items.forEach((item) => {
