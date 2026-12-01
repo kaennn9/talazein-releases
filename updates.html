@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>telenex — التحديثات</title>
+<meta name="description" content="سجل تحديثات telenex: كل إصدار، التغييرات، وإيه اللي جاي.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-lines"></div>
+<div class="grain"></div>
+
+<div class="shell">
+  <nav class="nav">
+    <a class="brand" href="index.html"><img src="logo.png" alt=""><span>telenex</span></a>
+    <div class="nav-links">
+      <a href="index.html#download">التحميل</a>
+      <a href="index.html#features">المميزات</a>
+      <a href="status.html">الحالة</a>
+      <a href="updates.html" style="color:var(--ink);background:rgba(255,255,255,.06)">التحديثات</a>
+    </div>
+    <a class="nav-cta" href="index.html#download">حمّل الآن</a>
+  </nav>
+
+  <main>
+    <header class="page-hero">
+      <div class="kicker"><span>Changelog</span></div>
+      <h1><span class="chrome">كل ما تغيّر.</span></h1>
+      <p class="lede">
+        من أول سطر اتعاد فيه كتابة الهوية، لحد آخر بصمة اتفحصت قبل النشر.
+        هنا كل إصدار بالتفصيل — <b>إيه اللي اتغير، وليه اتعمل</b>.
+      </p>
+      <div class="tear"></div>
+    </header>
+
+    <div class="filters" role="group" aria-label="تصفية التحديثات">
+      <button class="chip" data-filter="all" aria-pressed="true">الكل <span class="n">4</span></button>
+      <button class="chip" data-filter="identity" aria-pressed="false">الهوية <span class="n">2</span></button>
+      <button class="chip" data-filter="security" aria-pressed="false">الأمان <span class="n">3</span></button>
+      <button class="chip" data-filter="android" aria-pressed="false">أندرويد <span class="n">2</span></button>
+      <button class="chip" data-filter="windows" aria-pressed="false">ويندوز <span class="n">2</span></button>
+      <button class="chip" data-filter="site" aria-pressed="false">الموقع <span class="n">1</span></button>
+    </div>
+
+    <section class="log" id="log" style="padding-top:0">
+
+      <article class="log-item" data-tags="identity security android windows site" data-live="true" data-reveal>
+        <div class="ver-card">
+          <div class="ver-top">
+            <span class="ver-num">v7.4.4.4</span>
+            <span class="ver-date">1 ديسمبر 2026</span>
+            <span class="spacer"></span>
+            <span class="pill live">الحالي</span>
+            <span class="pill identity">هوية</span>
+            <span class="pill security">أمان</span>
+          </div>
+          <div class="ver-body">
+            <ul>
+              <li><b>الاسم بقى telenex:</b> تغيير كامل على أندرويد وويندوز، مش مجرد لوجو فوق الاسم القديم.</li>
+              <li><b>أيقونة جديدة:</b> الطائرة المعدنية اتحوّلت لكل مقاسات أندرويد (legacy + adaptive + round) وأيقونة ويندوز <code>.ico</code>.</li>
+              <li><b>خزنة المفاتيح:</b> <code>API_ID</code> و<code>API_HASH</code> بيتولّدوا وقت البناء كبيانات مشفّرة، ومفيش نسخة نصية منهم في الريبو.</li>
+              <li><b>قناة تحديث واحدة:</b> التطبيق بقى بيقرأ من ريبو الإصدارات الجديد، وبيتحقق من البصمة قبل التثبيت.</li>
+              <li><b>مثبّت ويندوز:</b> خطوة Inno Setup جوه البناء بتطلع ملف <code>telenex-setup-x64.exe</code> واحد بدل ملفات متفرقة.</li>
+              <li><b>موقع جديد:</b> الصفحة اللي بتقراها دلوقتي — عربي RTL، تحميل مباشر، وحالة خدمات حية.</li>
+            </ul>
+          </div>
+          <div class="ver-foot">
+            <a href="index.html#download">تحميل هذا الإصدار ←</a>
+            <a href="status.html">حالة الخدمات</a>
+            <span class="sha">build · GitHub Actions</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="log-item" data-tags="security android windows" data-reveal>
+        <div class="ver-card">
+          <div class="ver-top">
+            <span class="ver-num">v7.4.4.3</span>
+            <span class="ver-date">30 نوفمبر 2026</span>
+            <span class="spacer"></span>
+            <span class="pill security">أمان</span>
+          </div>
+          <div class="ver-body">
+            <ul>
+              <li><b>إخراج المفاتيح من الكود:</b> شيلنا التعريفات النصية من <code>TgNetWrapper.cpp</code> على أندرويد ومن إعدادات CMake على ويندوز.</li>
+              <li><b>توليد وقت البناء:</b> سكربت بيبني مصفوفات مشفّرة من أسرار GitHub، والملف المولّد مش بيتعمله commit أبدًا.</li>
+              <li><b>فحص بعد البناء:</b> خطوة بتتأكد إن الهاش مش ظاهر كنص في الـ binary النهائي.</li>
+              <li><b>فصل الأسرار:</b> المفاتيح بتوصل للبناء كـ secrets، مش كملف مرفوع.</li>
+            </ul>
+          </div>
+          <div class="ver-foot">
+            <a href="index.html#features">إزاي الحماية شغالة ←</a>
+            <span class="sha">build · verified</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="log-item" data-tags="android windows security" data-reveal>
+        <div class="ver-card">
+          <div class="ver-top">
+            <span class="ver-num">v7.4.4.2</span>
+            <span class="ver-date">29 نوفمبر 2026</span>
+            <span class="spacer"></span>
+            <span class="pill android">أندرويد</span>
+            <span class="pill windows">ويندوز</span>
+          </div>
+          <div class="ver-body">
+            <ul>
+              <li><b>بناء آلي ثابت:</b> نفس خطوات البناء في كل مرة، على بيئة نظيفة — مفيش «شغال عندي». </li>
+              <li><b>توقيع أندرويد ثابت:</b> نفس الـ keystore في كل إصدار، فالتحديث بيتثبّت فوق القديم من غير مسح البيانات.</li>
+              <li><b>إصلاحات بناء:</b> تحديث Android SDK/Build-Tools، و NDK، وتخطي تحقق Gradle wrapper اللي كان بيوقف البناء.</li>
+              <li><b>باتش مكتبات ويندوز:</b> تعديل توافق <code>dav1d</code> مع MSVC عشان البناء يعدّي على بيئة CI.</li>
+            </ul>
+          </div>
+          <div class="ver-foot">
+            <a href="status.html">تفاصيل البنية ←</a>
+            <span class="sha">ci · reproducible</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="log-item" data-tags="identity" data-reveal>
+        <div class="ver-card">
+          <div class="ver-top">
+            <span class="ver-num">v7.4.4.1</span>
+            <span class="ver-date">28 نوفمبر 2026</span>
+            <span class="spacer"></span>
+            <span class="pill design">الأساس</span>
+          </div>
+          <div class="ver-body">
+            <ul>
+              <li><b>نقطة البداية:</b> تفريع كامل من Telegram Desktop و exteraGram تحت GPLv3، مع الحفاظ على الإشعارات والتراخيص.</li>
+              <li><b>تجهيز القنوات:</b> ريبو خاص للسورس، وريبو عام للملفات بس — عشان المفاتيح تفضل بعيدة عن أي وصول عام.</li>
+              <li><b>هوية مؤقتة:</b> اسم ولوجو مبدئي، وبعدها اتبدلوا بالهوية النهائية في 7.4.4.4.</li>
+            </ul>
+          </div>
+          <div class="ver-foot">
+            <a href="index.html">عن telenex ←</a>
+            <span class="sha">baseline · gplv3</span>
+          </div>
+        </div>
+      </article>
+
+      <p class="log-empty" data-log-empty hidden>مفيش إصدارات في التصنيف ده لسه.</p>
+    </section>
+
+    <section>
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>اللي جاي.</h2>
+          <p>مش وعود تسويقية — دي الخطوات الجاية بالترتيب.</p>
+        </div>
+      </div>
+      <div class="roadmap">
+        <article class="road" data-reveal>
+          <div class="tag">Next</div>
+          <h4>تحديث تلقائي كامل</h4>
+          <p>فحص دوري، تحميل في الخلفية، وتثبيت بعد إغلاق التطبيق — مع تحقق SHA-256 قبل أي خطوة.</p>
+        </article>
+        <article class="road" data-reveal>
+          <div class="tag">Later</div>
+          <h4>قنوات إصدار</h4>
+          <p>قناة مستقرة وأخرى تجريبية، والاختيار من داخل التطبيق مش من رابط مختلف.</p>
+        </article>
+        <article class="road" data-reveal>
+          <div class="tag">Later</div>
+          <h4>توقيع أصيل</h4>
+          <p>توقيع الملفات بشهادة موثوقة عشان تحذيرات SmartScreen تقل تدريجيًا مع كسب سمعة.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot">
+      <a class="brand" href="index.html"><img src="logo.png" alt=""><span>telenex</span></a>
+      <div class="foot-links">
+        <a href="index.html#download">التحميل</a>
+        <a href="updates.html">التحديثات</a>
+        <a href="status.html">الحالة</a>
+        <a href="https://github.com/kaennn9/talazein-releases" rel="noopener">الملفات</a>
+      </div>
+    </div>
+    <div class="fine">
+      © <span data-year>2026</span> telenex. مبني على Telegram Desktop و exteraGram تحت رخصة GPLv3 — كل حقوقهما محفوظة.
+      telenex غير مرتبط رسميًا بـ Telegram.
+    </div>
+  </footer>
+</div>
+
+<script src="assets/app.js" defer></script>
+<script src="assets/pages.js" defer></script>
+</body>
+</html>
