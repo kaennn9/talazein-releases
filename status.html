@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>telenex — حالة الخدمات</title>
-<meta name="description" content="حالة خدمات telenex: الإصدارات، التحميل، شبكة Telegram، وخزنة المفاتيح — فحص حي من المتصفح.">
+<meta name="description" content="حالة خدمات telenex: الإصدارات، التحميل، شبكة Telegram، والصفحة — فحص حي من المتصفح.">
 <link rel="icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<div class="progress" aria-hidden="true"><i data-progress></i></div>
 <div class="aurora"></div>
 <div class="grid-lines"></div>
 <div class="grain"></div>
@@ -19,22 +21,25 @@
 <div class="shell">
   <nav class="nav">
     <a class="brand" href="index.html"><img src="logo.png" alt=""><span>telenex</span></a>
-    <div class="nav-links">
+    <div class="nav-links" id="nav-links">
       <a href="index.html#download">التحميل</a>
       <a href="index.html#features">المميزات</a>
       <a href="status.html" style="color:var(--ink);background:rgba(255,255,255,.06)">الحالة</a>
       <a href="updates.html">التحديثات</a>
     </div>
     <a class="nav-cta" href="index.html#download">حمّل الآن</a>
+    <button class="nav-toggle" data-nav-toggle type="button" aria-expanded="false" aria-controls="nav-links" aria-label="القائمة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
   </nav>
 
-  <main>
+  <main id="main">
     <header class="page-hero">
       <div class="kicker"><span>Status</span></div>
       <h1><span class="chrome">كل حاجة شغالة؟</span></h1>
       <p class="lede">
         فحص حي من متصفحك — من غير تسجيل دخول ولا أي بيانات شخصية.
-        بنقيس الوصول للإصدارات، ملفات التحميل، شبكة Telegram، وخزنة المفاتيح.
+        بنقيس الوصول للإصدارات، ملفات التحميل، شبكة Telegram، والصفحة.
       </p>
 
       <div class="overall" data-overall data-state="ok" data-reveal>
@@ -101,15 +106,15 @@
           <div class="svc-foot"><span data-svc-note>بنفحص الصفحة اللي إنت عليها…</span><span data-svc-meta>—</span></div>
         </article>
 
-        <article class="svc" data-svc="vault" data-state="ok" data-reveal>
+        <article class="svc" data-svc="assets" data-state="wait" data-reveal>
           <div class="svc-head">
             <span class="dot"></span>
-            <span class="name">خزنة المفاتيح</span>
-            <span class="lat">مدمجة</span>
+            <span class="name">ملفات التحميل</span>
+            <span class="lat" data-lat>…</span>
           </div>
-          <div class="desc">build-time · encrypted blob</div>
+          <div class="desc">release assets · sha-256 pinned</div>
           <div class="bars" aria-hidden="true"></div>
-          <div class="svc-foot"><span>مفاتيح مشفّرة، بتتفك في الذاكرة فقط</span><span>ثابت</span></div>
+          <div class="svc-foot"><span data-svc-note>بنطابق اسم الملف وحجمه…</span><span data-svc-meta>—</span></div>
         </article>
       </div>
     </section>
@@ -158,48 +163,6 @@
     <section>
       <div class="sec-head" data-reveal>
         <div>
-          <h2>حالة المفاتيح</h2>
-          <p>إيه اللي موجود في البناء، وإيه اللي مش موجود أصلًا — من غير ما نعرض أي قيمة.</p>
-        </div>
-        <a href="index.html#features">إزاي بتتشفّر ←</a>
-      </div>
-
-      <div class="keys" data-reveal>
-        <div class="keys-head">
-          <span class="lights"><i></i><i></i><i></i></span>
-          <span>telenex · api vault · read-only</span>
-        </div>
-        <div class="key-row">
-          <span class="k">API_ID</span>
-          <span class="v">••••••••••</span>
-          <span class="s enc">مخفي</span>
-        </div>
-        <div class="key-row">
-          <span class="k">API_HASH</span>
-          <span class="v">••••••••••••••••••••••••••••••••</span>
-          <span class="s enc">مشفّر</span>
-        </div>
-        <div class="key-row">
-          <span class="k">vault::blob</span>
-          <span class="v">build-time generated</span>
-          <span class="s ok">مدمج</span>
-        </div>
-        <div class="key-row">
-          <span class="k">plaintext scan</span>
-          <span class="v">0 matches</span>
-          <span class="s ok">نظيف</span>
-        </div>
-        <div class="key-row">
-          <span class="k">runtime</span>
-          <span class="v">memory-only</span>
-          <span class="s enc">مؤقت</span>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <div class="sec-head" data-reveal>
-        <div>
           <h2>سجل الحوادث</h2>
           <p>مفيش حاجة مخبّية — أي تعطّل بيتسجل هنا بتاريخه.</p>
         </div>
@@ -226,6 +189,10 @@
     </div>
   </footer>
 </div>
+
+<button class="totop" data-totop type="button" aria-label="العودة لأعلى">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
 
 <script src="assets/app.js" defer></script>
 <script src="assets/pages.js" defer></script>
