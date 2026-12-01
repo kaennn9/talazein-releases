@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>telenex — حالة الخدمات</title>
+<meta name="description" content="حالة خدمات telenex: الإصدارات، التحميل، شبكة Telegram، وخزنة المفاتيح — فحص حي من المتصفح.">
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="aurora"></div>
+<div class="grid-lines"></div>
+<div class="grain"></div>
+
+<div class="shell">
+  <nav class="nav">
+    <a class="brand" href="index.html"><img src="logo.png" alt=""><span>telenex</span></a>
+    <div class="nav-links">
+      <a href="index.html#download">التحميل</a>
+      <a href="index.html#features">المميزات</a>
+      <a href="status.html" style="color:var(--ink);background:rgba(255,255,255,.06)">الحالة</a>
+      <a href="updates.html">التحديثات</a>
+    </div>
+    <a class="nav-cta" href="index.html#download">حمّل الآن</a>
+  </nav>
+
+  <main>
+    <header class="page-hero">
+      <div class="kicker"><span>Status</span></div>
+      <h1><span class="chrome">كل حاجة شغالة؟</span></h1>
+      <p class="lede">
+        فحص حي من متصفحك — من غير تسجيل دخول ولا أي بيانات شخصية.
+        بنقيس الوصول للإصدارات، ملفات التحميل، شبكة Telegram، وخزنة المفاتيح.
+      </p>
+
+      <div class="overall" data-overall data-state="ok" data-reveal>
+        <div class="orb" style="--p:100"></div>
+        <div>
+          <h2 data-overall-title>جارٍ الفحص…</h2>
+          <p data-overall-sub>بنجمع أول قراءات من الشبكة.</p>
+        </div>
+        <div class="stamp">
+          <b data-last-check>—</b>
+          آخر فحص · <span data-last-time>—</span>
+          <div style="margin-top:10px">
+            <button class="refresh" data-check-now type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+              فحص الآن
+              <span class="cd" data-countdown>30s</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="tear"></div>
+    </header>
+
+    <section style="padding-top:34px">
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>الخدمات</h2>
+          <p>كل بطاقة بتتقاس بشكل مستقل، والفشل في واحدة مش بيخفي الباقي.</p>
+        </div>
+        <span class="pill" data-release-pill>الإصدار —</span>
+      </div>
+
+      <div class="svc-grid">
+        <article class="svc" data-svc="release" data-state="wait" data-reveal>
+          <div class="svc-head">
+            <span class="dot"></span>
+            <span class="name">GitHub Releases</span>
+            <span class="lat" data-lat>…</span>
+          </div>
+          <div class="desc">api.github.com · releases/latest</div>
+          <div class="bars" aria-hidden="true"></div>
+          <div class="svc-foot"><span data-svc-note>بنقرا بيانات آخر إصدار…</span><span data-svc-meta>—</span></div>
+        </article>
+
+        <article class="svc" data-svc="telegram" data-state="wait" data-reveal>
+          <div class="svc-head">
+            <span class="dot"></span>
+            <span class="name">شبكة Telegram</span>
+            <span class="lat" data-lat>…</span>
+          </div>
+          <div class="desc">api.telegram.org · reachability</div>
+          <div class="bars" aria-hidden="true"></div>
+          <div class="svc-foot"><span data-svc-note>بنقيس الوصول للشبكة…</span><span data-svc-meta>—</span></div>
+        </article>
+
+        <article class="svc" data-svc="pages" data-state="wait" data-reveal>
+          <div class="svc-head">
+            <span class="dot"></span>
+            <span class="name">صفحة التحميل</span>
+            <span class="lat" data-lat>…</span>
+          </div>
+          <div class="desc">kaennn9.github.io · GitHub Pages</div>
+          <div class="bars" aria-hidden="true"></div>
+          <div class="svc-foot"><span data-svc-note>بنفحص الصفحة اللي إنت عليها…</span><span data-svc-meta>—</span></div>
+        </article>
+
+        <article class="svc" data-svc="vault" data-state="ok" data-reveal>
+          <div class="svc-head">
+            <span class="dot"></span>
+            <span class="name">خزنة المفاتيح</span>
+            <span class="lat">مدمجة</span>
+          </div>
+          <div class="desc">build-time · encrypted blob</div>
+          <div class="bars" aria-hidden="true"></div>
+          <div class="svc-foot"><span>مفاتيح مشفّرة، بتتفك في الذاكرة فقط</span><span>ثابت</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>الفحوصات</h2>
+          <p>نقاط الفحص الفعلية اللي المتصفح بيلمسها — بالحالة والزمن.</p>
+        </div>
+      </div>
+      <div class="checks" data-reveal>
+        <div class="check" data-check="release">
+          <span class="ep">GET /repos/…/releases/latest</span>
+          <span class="what">بيانات آخر إصدار</span>
+          <span class="st">…</span>
+          <span class="t">…</span>
+        </div>
+        <div class="check" data-check="apk">
+          <span class="ep">telenex-android-arm64.apk</span>
+          <span class="what">ملف أندرويد</span>
+          <span class="st">…</span>
+          <span class="t">…</span>
+        </div>
+        <div class="check" data-check="exe">
+          <span class="ep">telenex-setup-x64.exe</span>
+          <span class="what">ملف ويندوز</span>
+          <span class="st">…</span>
+          <span class="t">…</span>
+        </div>
+        <div class="check" data-check="page">
+          <span class="ep">HEAD /</span>
+          <span class="what">صفحة التحميل</span>
+          <span class="st">…</span>
+          <span class="t">…</span>
+        </div>
+        <div class="check" data-check="tg">
+          <span class="ep">api.telegram.org</span>
+          <span class="what">شبكة Telegram</span>
+          <span class="st">…</span>
+          <span class="t">…</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>حالة المفاتيح</h2>
+          <p>إيه اللي موجود في البناء، وإيه اللي مش موجود أصلًا — من غير ما نعرض أي قيمة.</p>
+        </div>
+        <a href="index.html#features">إزاي بتتشفّر ←</a>
+      </div>
+
+      <div class="keys" data-reveal>
+        <div class="keys-head">
+          <span class="lights"><i></i><i></i><i></i></span>
+          <span>telenex · api vault · read-only</span>
+        </div>
+        <div class="key-row">
+          <span class="k">API_ID</span>
+          <span class="v">••••••••••</span>
+          <span class="s enc">مخفي</span>
+        </div>
+        <div class="key-row">
+          <span class="k">API_HASH</span>
+          <span class="v">••••••••••••••••••••••••••••••••</span>
+          <span class="s enc">مشفّر</span>
+        </div>
+        <div class="key-row">
+          <span class="k">vault::blob</span>
+          <span class="v">build-time generated</span>
+          <span class="s ok">مدمج</span>
+        </div>
+        <div class="key-row">
+          <span class="k">plaintext scan</span>
+          <span class="v">0 matches</span>
+          <span class="s ok">نظيف</span>
+        </div>
+        <div class="key-row">
+          <span class="k">runtime</span>
+          <span class="v">memory-only</span>
+          <span class="s enc">مؤقت</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>سجل الحوادث</h2>
+          <p>مفيش حاجة مخبّية — أي تعطّل بيتسجل هنا بتاريخه.</p>
+        </div>
+      </div>
+      <div class="quiet" data-reveal>
+        لا حوادث مسجّلة. الخدمات مستقرة، وملفات التحميل بتتحدث مع كل إصدار.
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot">
+      <a class="brand" href="index.html"><img src="logo.png" alt=""><span>telenex</span></a>
+      <div class="foot-links">
+        <a href="index.html#download">التحميل</a>
+        <a href="updates.html">التحديثات</a>
+        <a href="status.html">الحالة</a>
+        <a href="https://github.com/kaennn9/talazein-releases" rel="noopener">الملفات</a>
+      </div>
+    </div>
+    <div class="fine">
+      © <span data-year>2026</span> telenex. مبني على Telegram Desktop و exteraGram تحت رخصة GPLv3 — كل حقوقهما محفوظة.
+      telenex غير مرتبط رسميًا بـ Telegram.
+    </div>
+  </footer>
+</div>
+
+<script src="assets/app.js" defer></script>
+<script src="assets/pages.js" defer></script>
+</body>
+</html>
