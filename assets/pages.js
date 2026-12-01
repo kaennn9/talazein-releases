@@ -253,20 +253,22 @@
     }
 
     /* --- overall --- */
-    if (release.ok && page.ok) {
+    if (release.ok && page.ok && apkAsset && exeAsset) {
       overall(
         "ok",
         "كل الأنظمة تعمل",
         "بيانات الإصدارات وملفات التحميل متاحة، والصفحة بترد طبيعي."
       );
+    } else if (release.ok && page.ok) {
+      overall("degraded", "ملفات الإصدار ناقصة", "الصفحة شغالة، لكن فيه ملف تحميل لسه مش منشور. جرّب تاني بعد شوية.");
     } else if (page.ok) {
       overall("degraded", "خدمة واحدة متعثرة", "الصفحة شغالة، لكن بيانات الإصدارات مش متاحة دلوقتي. التحميل من الروابط الثابتة لسه بيشتغل.");
     } else {
       overall("down", "مش قادر أفحص", "المتصفح مش قادر يوصل للخدمات. جرّب اتصال تاني أو اضغط «فحص الآن».");
     }
 
-    $("[data-last-check]").textContent = release.ok && release.data ? release.data.tag_name || "—" : "—";
-    $("[data-last-time]").textContent = started.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    $("[data-last-check]").textContent = started.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    $("[data-last-time]").textContent = new Intl.DateTimeFormat("ar", { day: "numeric", month: "short" }).format(started);
 
     if (btn) btn.classList.remove("spin");
     busy = false;
