@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<div class="progress" aria-hidden="true"><i data-progress></i></div>
 <div class="aurora"></div>
 <div class="grid-lines"></div>
 <div class="grain"></div>
@@ -19,16 +21,19 @@
 <div class="shell">
   <nav class="nav">
     <a class="brand" href="index.html"><img src="logo.png" alt=""><span>telenex</span></a>
-    <div class="nav-links">
+    <div class="nav-links" id="nav-links">
       <a href="index.html#download">التحميل</a>
       <a href="index.html#features">المميزات</a>
       <a href="status.html">الحالة</a>
       <a href="updates.html" style="color:var(--ink);background:rgba(255,255,255,.06)">التحديثات</a>
     </div>
     <a class="nav-cta" href="index.html#download">حمّل الآن</a>
+    <button class="nav-toggle" data-nav-toggle type="button" aria-expanded="false" aria-controls="nav-links" aria-label="القائمة">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
   </nav>
 
-  <main>
+  <main id="main">
     <header class="page-hero">
       <div class="kicker"><span>Changelog</span></div>
       <h1><span class="chrome">كل ما تغيّر.</span></h1>
@@ -64,7 +69,7 @@
             <ul>
               <li><b>الاسم بقى telenex:</b> تغيير كامل على أندرويد وويندوز، مش مجرد لوجو فوق الاسم القديم.</li>
               <li><b>أيقونة جديدة:</b> الطائرة المعدنية اتحوّلت لكل مقاسات أندرويد (legacy + adaptive + round) وأيقونة ويندوز <code>.ico</code>.</li>
-              <li><b>خزنة المفاتيح:</b> <code>API_ID</code> و<code>API_HASH</code> بيتولّدوا وقت البناء كبيانات مشفّرة، ومفيش نسخة نصية منهم في الريبو.</li>
+              <li><b>تحصين البناء:</b> بناء على بيئة نظيفة، وخطوة فحص آلية قبل النشر — الملف اللي بيوصلك هو اللي اتفحص.</li>
               <li><b>قناة تحديث واحدة:</b> التطبيق بقى بيقرأ من ريبو الإصدارات الجديد، وبيتحقق من البصمة قبل التثبيت.</li>
               <li><b>مثبّت ويندوز:</b> خطوة Inno Setup جوه البناء بتطلع ملف <code>telenex-setup-x64.exe</code> واحد بدل ملفات متفرقة.</li>
               <li><b>موقع جديد:</b> الصفحة اللي بتقراها دلوقتي — عربي RTL، تحميل مباشر، وحالة خدمات حية.</li>
@@ -88,14 +93,14 @@
           </div>
           <div class="ver-body">
             <ul>
-              <li><b>إخراج المفاتيح من الكود:</b> شيلنا التعريفات النصية من <code>TgNetWrapper.cpp</code> على أندرويد ومن إعدادات CMake على ويندوز.</li>
-              <li><b>توليد وقت البناء:</b> سكربت بيبني مصفوفات مشفّرة من أسرار GitHub، والملف المولّد مش بيتعمله commit أبدًا.</li>
-              <li><b>فحص بعد البناء:</b> خطوة بتتأكد إن الهاش مش ظاهر كنص في الـ binary النهائي.</li>
-              <li><b>فصل الأسرار:</b> المفاتيح بتوصل للبناء كـ secrets، مش كملف مرفوع.</li>
+              <li><b>بناء معزول:</b> كل إصدار بيتبني في بيئة نظيفة من الصفر، من غير أي ملفات محلية.</li>
+              <li><b>إعدادات محمية:</b> أي إعدادات حساسة بتوصل للبناء بشكل محمي، ومش بتتخزن في السورس.</li>
+              <li><b>فحص بعد البناء:</b> خطوة آلية بتتأكد إن الملفات النهائية مطابقة قبل النشر.</li>
+              <li><b>نشر منفصل:</b> السورس في ريبو خاص، والملفات النهائية بس هي اللي بتتنشر هنا.</li>
             </ul>
           </div>
           <div class="ver-foot">
-            <a href="index.html#features">إزاي الحماية شغالة ←</a>
+            <a href="index.html#features">اقرا عن البناء ←</a>
             <span class="sha">build · verified</span>
           </div>
         </div>
@@ -136,7 +141,7 @@
           <div class="ver-body">
             <ul>
               <li><b>نقطة البداية:</b> تفريع كامل من Telegram Desktop و exteraGram تحت GPLv3، مع الحفاظ على الإشعارات والتراخيص.</li>
-              <li><b>تجهيز القنوات:</b> ريبو خاص للسورس، وريبو عام للملفات بس — عشان المفاتيح تفضل بعيدة عن أي وصول عام.</li>
+              <li><b>تجهيز القنوات:</b> ريبو خاص للسورس، وريبو عام للملفات بس — عشان كل حاجة تفضل منفصلة عن أي وصول عام.</li>
               <li><b>هوية مؤقتة:</b> اسم ولوجو مبدئي، وبعدها اتبدلوا بالهوية النهائية في 7.4.4.4.</li>
             </ul>
           </div>
@@ -193,6 +198,10 @@
     </div>
   </footer>
 </div>
+
+<button class="totop" data-totop type="button" aria-label="العودة لأعلى">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
 
 <script src="assets/app.js" defer></script>
 <script src="assets/pages.js" defer></script>
