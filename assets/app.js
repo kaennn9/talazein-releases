@@ -30,6 +30,7 @@
 
       $$("[data-version]").forEach((el) => (el.textContent = rel.tag_name || "—"));
       $$("[data-date]").forEach((el) => (el.textContent = humanDate(rel.published_at)));
+      $$("[data-date-wrap]").forEach((el) => (el.hidden = false));
       $$("[data-release-link]").forEach((el) => (el.href = rel.html_url));
       const state = $("[data-release-state]");
       if (state) { state.textContent = "متاح"; state.classList.add("ok"); }
