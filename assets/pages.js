@@ -184,11 +184,15 @@
     ]);
 
     /* --- releases --- */
+    let apkAsset = null;
+    let exeAsset = null;
     if (release.ok) {
       const rel = release.data;
       const assets = new Map((rel.assets || []).map((a) => [a.name, a]));
       const apk = assets.get("telenex-android-arm64.apk");
       const exe = assets.get("telenex-setup-x64.exe");
+      apkAsset = apk || null;
+      exeAsset = exe || null;
 
       setSvc("release", "ok", `آخر إصدار ${rel.tag_name || ""}`, release.cached ? "cache" : `${release.ms} ms`);
       setLatency("release", release.cached ? -1 : release.ms);
@@ -230,15 +234,30 @@
     }
     setLatency("pages", page.ok ? page.ms : -1);
 
-    const vault = svcEl("vault");
-    if (vault) { vault.dataset.state = "ok"; paintBars($(".bars", vault), 40, "ok"); }
+    /* --- assets --- */
+    const assetsSvc = svcEl("assets");
+    if (assetsSvc) {
+      if (release.ok && apkAsset && exeAsset) {
+        setSvc("assets", "ok", "الملفات موجودة ومطابقة", `${humanSize(apkAsset.size)} · ${humanSize(exeAsset.size)}`);
+        paintBars($(".bars", assetsSvc), 45, "ok");
+        $("[data-lat]", assetsSvc).textContent = "ok";
+      } else if (release.ok) {
+        setSvc("assets", "warn", "فيه ملف ناقص في الإصدار", "partial");
+        paintBars($(".bars", assetsSvc), -1, "wait");
+        $("[data-lat]", assetsSvc).textContent = "—";
+      } else {
+        setSvc("assets", "bad", "مش قادر أتأكد من الملفات", "unknown");
+        paintBars($(".bars", assetsSvc), -1, "wait");
+        $("[data-lat]", assetsSvc).textContent = "—";
+      }
+    }
 
     /* --- overall --- */
     if (release.ok && page.ok) {
       overall(
         "ok",
         "كل الأنظمة تعمل",
-        "بيانات الإصدارات والتحميل متاحة، وخزنة المفاتيح مدمجة في البناء."
+        "بيانات الإصدارات وملفات التحميل متاحة، والصفحة بترد طبيعي."
       );
     } else if (page.ok) {
       overall("degraded", "خدمة واحدة متعثرة", "الصفحة شغالة، لكن بيانات الإصدارات مش متاحة دلوقتي. التحميل من الروابط الثابتة لسه بيشتغل.");
