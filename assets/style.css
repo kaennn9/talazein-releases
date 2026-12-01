@@ -1215,3 +1215,39 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
 }
 
 .nav-end { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+
+/* ---------- mobile layout fixes ---------- */
+@media (max-width: 720px) {
+  .sec-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .sec-head .pill { align-self: flex-start; }
+}
+@media (max-width: 640px) {
+  .overall {
+    justify-items: center;
+    text-align: center;
+    gap: 18px;
+  }
+  .overall .stamp {
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .overall .stamp > div { margin-top: 0 !important; }
+  .check {
+    grid-template-columns: 1fr auto auto;
+    row-gap: 6px;
+    padding: 13px 15px;
+  }
+  .check .ep {
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
+  }
+  .check .st, .check .t { justify-self: end; }
+  .svc-head .name { font-size: 14.5px; }
+}
