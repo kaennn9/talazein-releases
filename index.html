@@ -788,6 +788,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
 .svc[data-state="ok"] .svc-head .dot { background: var(--green); box-shadow: 0 0 0 4px rgba(226, 232, 241, 0.12); }
 .svc[data-state="warn"] .svc-head .dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(196, 180, 155, 0.12); }
 .svc[data-state="bad"] .svc-head .dot { background: var(--red); box-shadow: 0 0 0 4px rgba(194, 150, 150, 0.12); }
+.svc[data-state="pending"] .svc-head .dot { background: var(--amber); box-shadow: 0 0 0 4px rgba(196, 180, 155, 0.12); }
 .svc-head .name { font-weight: 600; font-size: 15.5px; }
 .svc-head .lat {
   margin-inline-start: auto;
@@ -833,6 +834,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
 .check .what { color: var(--muted); }
 .check .ok { color: var(--green); font-family: var(--font-lat); font-size: 12px; }
 .check .bad { color: var(--red); font-family: var(--font-lat); font-size: 12px; }
+.check .pending { color: var(--amber); font-family: var(--font-lat); font-size: 12px; }
 .check .t { color: var(--muted-2); font-family: var(--font-lat); font-size: 12px; text-align: end; }
 
 /* ---------- api key panel ---------- */
@@ -1307,7 +1309,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
     <header class="hero">
       <div class="eyebrow" data-reveal>
         <span class="dot"></span>
-        <span>الإصدار <b data-version>v7.4.4.4</b></span>
+        <span>الإصدار <b data-version>v13.2.19</b></span>
         <span class="sep" data-date-wrap hidden>•</span>
         <span data-date data-date-wrap hidden>—</span>
       </div>
@@ -1336,7 +1338,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
       <div class="release" data-reveal>
         <div>
           <div class="k">الإصدار</div>
-          <div class="v" data-version>v7.4.4.4</div>
+          <div class="v" data-version>v13.2.19</div>
         </div>
         <div>
           <div class="k">آخر تحديث</div>
@@ -1368,11 +1370,11 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3v6h-6"/></svg>
           </div>
           <h3>تحديثات من غير وجع</h3>
-          <p>التطبيق بيشوف آخر إصدار، بيحمّله في الخلفية، وبيتحقق من البصمة قبل ما يثبّت. مفيش تحديث عشوائي.</p>
+          <p>التطبيق بيشوف آخر إصدار، ويعرض «تحديث الآن» أو «تأجيل»، وبيتحقق من البصمة قبل ما يثبّت. مفيش تحديث عشوائي.</p>
           <div class="flow" style="margin-top:26px">
             <div class="flow-row"><span>فحص الإصدار</span><span class="tag enc">تلقائي</span></div>
             <div class="pulse-line"></div>
-            <div class="flow-row"><span>تحميل في الخلفية</span><span class="tag enc">هادئ</span></div>
+            <div class="flow-row"><span>تنزيل عند الطلب</span><span class="tag enc">باختيارك</span></div>
             <div class="pulse-line"></div>
             <div class="flow-row"><span>تحقق SHA-256</span><span class="tag ok">قبل التثبيت</span></div>
           </div>
@@ -1472,7 +1474,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
           </div>
           <div class="mrow"><span class="mk">platforms</span><span class="mv">android · windows</span></div>
           <div class="mrow"><span class="mk">channel</span><span class="mv">stable</span></div>
-          <div class="mrow"><span class="mk">signature</span><span class="mv ok">pinned</span></div>
+          <div class="mrow"><span class="mk">signature</span><span class="mv ok">release keystore</span></div>
           <div class="mrow"><span class="mk">integrity</span><span class="mv ok">sha-256</span></div>
           <div class="mrow"><span class="mk">telemetry</span><span class="mv">none</span></div>
         </div>
@@ -1492,7 +1494,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
         <div class="status" data-service="github"><span class="dot"></span><span>GitHub Releases</span><span class="meta">…</span></div>
         <div class="status" data-service="telegram"><span class="dot"></span><span>Telegram API</span><span class="meta">…</span></div>
         <div class="status" data-service="pages"><span class="dot"></span><span>صفحة التحميل</span><span class="meta">…</span></div>
-        <div class="status" data-service="sign"><span class="dot"></span><span>توقيع الإصدار</span><span class="meta">ثابت</span></div>
+        <div class="status" data-service="sign"><span class="dot"></span><span>توقيع أندرويد</span><span class="meta">release keystore</span></div>
       </div>
 
       <div class="overall" data-overall data-state="ok" data-reveal style="margin-top:26px">
@@ -1607,108 +1609,83 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
       </div>
 
       <div class="filters" role="group" aria-label="تصفية التحديثات">
-        <button class="chip" data-filter="all" aria-pressed="true">الكل <span class="n">4</span></button>
-        <button class="chip" data-filter="identity" aria-pressed="false">الهوية <span class="n">2</span></button>
-        <button class="chip" data-filter="security" aria-pressed="false">الأمان <span class="n">3</span></button>
-        <button class="chip" data-filter="android" aria-pressed="false">أندرويد <span class="n">2</span></button>
-        <button class="chip" data-filter="windows" aria-pressed="false">ويندوز <span class="n">2</span></button>
+        <button class="chip" data-filter="all" aria-pressed="true">الكل <span class="n">3</span></button>
+        <button class="chip" data-filter="identity" aria-pressed="false">الهوية <span class="n">0</span></button>
+        <button class="chip" data-filter="security" aria-pressed="false">الأمان <span class="n">2</span></button>
+        <button class="chip" data-filter="android" aria-pressed="false">أندرويد <span class="n">3</span></button>
+        <button class="chip" data-filter="windows" aria-pressed="false">ويندوز <span class="n">0</span></button>
         <button class="chip" data-filter="site" aria-pressed="false">الموقع <span class="n">1</span></button>
       </div>
 
       <div class="log">
 
-        <article class="log-item" data-tags="identity security android windows site" data-live="true" data-reveal>
+        <article class="log-item" data-tags="android security site" data-reveal>
           <div class="ver-card">
             <div class="ver-top">
-              <span class="ver-num">v7.4.4.4</span>
-              <span class="ver-date">1 ديسمبر 2026</span>
+              <span class="ver-num">الإصدار القادم</span>
+              <span class="ver-date">قريبًا</span>
               <span class="spacer"></span>
-              <span class="pill live">الحالي</span>
-              <span class="pill identity">هوية</span>
+              <span class="pill design">القادم</span>
               <span class="pill security">أمان</span>
             </div>
             <div class="ver-body">
               <ul>
-                <li><b>الاسم بقى telenex:</b> تغيير كامل على أندرويد وويندوز، مش مجرد لوجو فوق الاسم القديم.</li>
-                <li><b>أيقونة جديدة:</b> الطائرة المعدنية اتحوّلت لكل مقاسات أندرويد (legacy + adaptive + round) وأيقونة ويندوز <code>.ico</code>.</li>
-                <li><b>تحصين البناء:</b> بناء على بيئة نظيفة، وخطوة فحص آلية قبل النشر — الملف اللي بيوصلك هو اللي اتفحص.</li>
-                <li><b>تحديث ويندوز التلقائي:</b> التطبيق بيقرأ الإصدارات من ريبو telenex الجديد، وبيتحقق من البصمة قبل التثبيت.</li>
-                <li><b>مثبّت ويندوز:</b> خطوة Inno Setup جوه البناء بتطلع ملف <code>telenex-setup-x64.exe</code> واحد بدل ملفات متفرقة.</li>
-                <li><b>موقع جديد:</b> الصفحة اللي بتقراها دلوقتي — عربي RTL، تحميل مباشر، وحالة خدمات حية.</li>
+                <li><b>نافذة تحديث داخل التطبيق:</b> التطبيق بيفحص GitHub Releases بشكل دوري، ويعرض «تحديث الآن» و«تأجيل» عند وجود إصدار أحدث.</li>
+                <li><b>تنزيل عند الطلب:</b> مفيش ملف بينزل تلقائيًا قبل اختيارك؛ عند اختيار «تحديث الآن» يظهر تقدم التنزيل مع زر إعادة المحاولة.</li>
+                <li><b>تثبيت فوق الحالية:</b> بعد اكتمال التنزيل والتحقق من بصمة SHA-256، بيتثبّت الإصدار الجديد فوق النسخة القديمة من غير مسح البيانات.</li>
+                <li><b>تأجيل مريح:</b> عند اختيار «تأجيل» بنذكّرك لاحقًا، وإعداداتك ومحادثاتك تفضل زي ما هي.</li>
+                <li><b>ويندوز:</b> التحديث التلقائي على ويندوز هيبدأ بعد نشر أول مثبّت <code>telenex-setup-x64.exe</code>.</li>
               </ul>
             </div>
             <div class="ver-foot">
               <a href="#download">تحميل هذا الإصدار ←</a>
               <a href="#status">حالة الخدمات</a>
-              <span class="sha">build · GitHub Actions</span>
+              <span class="sha">next · android</span>
             </div>
           </div>
         </article>
 
-        <article class="log-item" data-tags="security" data-reveal>
+        <article class="log-item" data-tags="android security" data-reveal>
           <div class="ver-card">
             <div class="ver-top">
-              <span class="ver-num">v7.4.4.3</span>
-              <span class="ver-date">30 نوفمبر 2026</span>
+              <span class="ver-num">v13.2.19</span>
+              <span class="ver-date">19 ديسمبر 2026</span>
               <span class="spacer"></span>
-              <span class="pill security">أمان</span>
+              <span class="pill live">الحالي</span>
+              <span class="pill android">أندرويد</span>
             </div>
             <div class="ver-body">
               <ul>
-                <li><b>بناء معزول:</b> كل إصدار بيتبني في بيئة نظيفة من الصفر، من غير أي ملفات محلية.</li>
-                <li><b>فحص قبل النشر:</b> خطوة آلية بتتأكد إن الملفات النهائية مطابقة، وإن اللي بيوصلك هو اللي اتفحص.</li>
-                <li><b>تسليم نضيف:</b> ملف واحد لكل منصة، من غير أي خطوات زيادة أو ملفات متفرقة.</li>
-                <li><b>تحديثات متسقة:</b> نفس المسار في كل إصدار — من البناء لحد ما التحديث يوصلك.</li>
+                <li><b>فحص دوري للتحديثات:</b> التطبيق بقى يفحص GitHub Releases كل فترة عشان يعرف إذا كان فيه إصدار أحدث.</li>
+                <li><b>تحقق SHA-256:</b> التحقق من البصمة قبل أي تثبيت، عشان الملف اللي بيوصلك هو اللي اتفحص.</li>
+                <li><b>نسخة أندرويد:</b> ملف <code>telenex-android-arm64.apk</code> متاح على GitHub Releases.</li>
               </ul>
             </div>
             <div class="ver-foot">
-              <a href="#features">اقرا عن البناء ←</a>
-              <span class="sha">build · verified</span>
+              <a href="#download">تحميل هذا الإصدار ←</a>
+              <a href="#status">حالة الخدمات</a>
+              <span class="sha">build · GitHub Releases</span>
             </div>
           </div>
         </article>
 
-        <article class="log-item" data-tags="android windows security" data-reveal>
+        <article class="log-item" data-tags="android" data-reveal>
           <div class="ver-card">
             <div class="ver-top">
-              <span class="ver-num">v7.4.4.2</span>
-              <span class="ver-date">29 نوفمبر 2026</span>
+              <span class="ver-num">v13.2.18</span>
+              <span class="ver-date">19 ديسمبر 2026</span>
               <span class="spacer"></span>
               <span class="pill android">أندرويد</span>
-              <span class="pill windows">ويندوز</span>
             </div>
             <div class="ver-body">
               <ul>
-                <li><b>بناء آلي ثابت:</b> نفس خطوات البناء في كل مرة، على بيئة نظيفة — مفيش «شغال عندي». </li>
-                <li><b>تثبيت أندرويد أنعم:</b> التحديث بيتثبّت فوق النسخة القديمة من غير مسح البيانات أو إعداد الحساب من جديد.</li>
-                <li><b>توافق أوسع:</b> دعم أحدث إصدارات أندرويد، وتحديث أدوات البناء لضمان استقرار التثبيت.</li>
-                <li><b>استقرار ويندوز:</b> تحديث مكتبات الوسائط عشان التشغيل يفضل سلس على الأجهزة المختلفة.</li>
+                <li><b>إصدار أندرويد أساسي:</b> أول نشر على GitHub Releases بملف <code>telenex-android-arm64.apk</code> واحد لكل إصدار.</li>
+                <li><b>ويندوز لسه قيد النشر:</b> ملف <code>telenex-setup-x64.exe</code> مش متاح لسه، والتحديث التلقائي على ويندوز هيبدأ بعد نشره.</li>
               </ul>
             </div>
             <div class="ver-foot">
-              <a href="#status">تفاصيل البنية ←</a>
-              <span class="sha">ci · reproducible</span>
-            </div>
-          </div>
-        </article>
-
-        <article class="log-item" data-tags="identity" data-reveal>
-          <div class="ver-card">
-            <div class="ver-top">
-              <span class="ver-num">v7.4.4.1</span>
-              <span class="ver-date">28 نوفمبر 2026</span>
-              <span class="spacer"></span>
-              <span class="pill design">الأساس</span>
-            </div>
-            <div class="ver-body">
-              <ul>
-                <li><b>نقطة البداية:</b> تفريع كامل من Telegram Desktop و exteraGram تحت GPLv3، مع الحفاظ على الإشعارات والتراخيص.</li>
-                <li><b>هوية مؤقتة:</b> اسم ولوجو مبدئي، وبعدها اتبدلوا بالهوية النهائية في 7.4.4.4.</li>
-              </ul>
-            </div>
-            <div class="ver-foot">
-              <a href="#main">عن telenex ←</a>
-              <span class="sha">baseline · gplv3</span>
+              <a href="#download">تحميل هذا الإصدار ←</a>
+              <span class="sha">release · android</span>
             </div>
           </div>
         </article>
@@ -1725,8 +1702,8 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
       <div class="roadmap">
         <article class="road" data-reveal>
           <div class="tag">Next</div>
-          <h4>تحديث تلقائي كامل</h4>
-          <p>فحص دوري، تحميل في الخلفية، وتثبيت بعد إغلاق التطبيق — مع تحقق SHA-256 قبل أي خطوة.</p>
+          <h4>تحديث عند الطلب</h4>
+          <p>فحص دوري، ثم تنزيل وتثبيت عند اختيارك — مع تحقق SHA-256 قبل أي خطوة.</p>
         </article>
         <article class="road" data-reveal>
           <div class="tag">Later</div>
@@ -1735,12 +1712,31 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
         </article>
         <article class="road" data-reveal>
           <div class="tag">Later</div>
-          <h4>توقيع أصيل</h4>
+          <h4>توقيع تجاري</h4>
           <p>توقيع الملفات بشهادة موثوقة عشان تحذيرات SmartScreen تقل تدريجيًا مع كسب سمعة.</p>
         </article>
       </div>
     </section>
 
+    <section id="update-behavior">
+      <div class="sec-head" data-reveal>
+        <div>
+          <h2>إزاي بيحصل التحديث؟</h2>
+          <p>الفحص دوري، والتنزيل عند طلبك — مفيش ملف بينزل من غير ما تختار.</p>
+        </div>
+      </div>
+      <div class="band" data-reveal style="grid-template-columns: 1fr;">
+        <div>
+          <ul class="ticks">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg> <b>فحص دوري:</b> تطبيق أندرويد وويندوز بيفحص GitHub Releases كل فترة، عشان يعرف إذا كان فيه إصدار أحدث من اللي على جهازك.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg> <b>اختيار واضح:</b> عند وجود إصدار أحدث تظهر نافذة فيها «تحديث الآن» و«تأجيل» — مفيش ملف بينزل تلقائيًا قبل ما تختار.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg> <b>تنزيل ثم تثبيت:</b> عند اختيار «تحديث الآن» بيظهر تقدم التنزيل مع زر إعادة المحاولة، وبعدها التثبيت فوق النسخة الحالية من غير مسح البيانات.</li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg> <b>تأجيل مريح:</b> عند اختيار «تأجيل» بنذكّرك لاحقًا، وإعداداتك ومحادثاتك تفضل زي ما هي.</li>
+          </ul>
+          <p style="color: var(--muted); font-size: 14px; margin: 18px 0 0;">النافذة دي بتيجي مع الإصدار القادم من أندرويد، وعلى ويندوز بعد نشر أول مثبّت <code>telenex-setup-x64.exe</code>.</p>
+        </div>
+      </div>
+    </section>
     <section>
       <div class="sec-head" data-reveal>
         <div>
@@ -1755,7 +1751,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
         </details>
         <details>
           <summary>ليه ويندوز بيظهر تحذير SmartScreen؟</summary>
-          <p>لأن الملف جديد ومش موقّع بشهادة تجارية. اضغط <b>More info</b> ثم <b>Run anyway</b>. ده طبيعي لأي تطبيق جديد.</p>
+          <p>لأن الملف موقّع بمفتاح إصدار خاص (release keystore) ومش بشهادة تجارية من متجر. اضغط <b>More info</b> ثم <b>Run anyway</b>. ده طبيعي لأي تطبيق جديد.</p>
         </details>
         <details>
           <summary>إيه علاقة telenex بتليجرام؟</summary>
@@ -1786,7 +1782,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
     </div>
     <div class="fine">
       © <span data-year>2026</span> telenex. مبني على Telegram Desktop و exteraGram تحت رخصة GPLv3 — كل حقوقهما محفوظة.
-      telenex غير مرتبط رسميًا بـ Telegram. الملفات موقّعة ومتحققة قبل التثبيت.
+      telenex غير مرتبط رسميًا بـ Telegram. ملف أندرويد موقّع بمفتاح الإصدار (release keystore) ومتحقق ببصمة SHA-256 قبل التثبيت.
     </div>
   </footer>
 </div>
@@ -1880,7 +1876,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
     const page = await ping(`${location.origin}${location.pathname}?ping=${Date.now()}`, { method: "HEAD" });
     setStatus("pages", page >= 0 ? "ok" : "warn", page >= 0 ? `${page} ms` : "تحقق محلي");
 
-    setStatus("sign", "ok", "ثابت");
+    setStatus("sign", "ok", "release keystore");
   }
 
   /* ---------- shell behaviour ---------- */
@@ -2244,16 +2240,17 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
       if (pill) pill.textContent = `الإصدار ${rel.tag_name || "—"}`;
 
       setCheck("release", "ok", "متاح", `${release.ms} ms`);
+      /* per-platform: present = ok, missing = pending (not a failure) */
       if (apk) setCheck("apk", "ok", `متاح · ${humanSize(apk.size)}`, apk.updated_at ? apk.updated_at.slice(0, 10) : "asset");
       else setCheck("apk", "bad", "غير موجود", "—");
       if (exe) setCheck("exe", "ok", `متاح · ${humanSize(exe.size)}`, exe.updated_at ? exe.updated_at.slice(0, 10) : "asset");
-      else setCheck("exe", "bad", "غير موجود", "—");
+      else setCheck("exe", "pending", "قيد النشر", "—");
     } else {
       setSvc("release", "bad", "مش قادر أقرا بيانات الإصدار", "offline");
       setLatency("release", -1);
       setCheck("release", "bad", "فشل", "—");
       setCheck("apk", "bad", "غير معروف", "—");
-      setCheck("exe", "bad", "غير معروف", "—");
+      setCheck("exe", "pending", "غير معروف", "—");
     }
 
     /* --- telegram network --- */
@@ -2276,15 +2273,19 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
     }
     setLatency("pages", page.ok ? page.ms : -1);
 
-    /* --- assets --- */
+    /* --- assets (per platform) --- */
     const assetsSvc = svcEl("assets");
     if (assetsSvc) {
       if (release.ok && apkAsset && exeAsset) {
         setSvc("assets", "ok", "الملفات موجودة ومطابقة", `${humanSize(apkAsset.size)} · ${humanSize(exeAsset.size)}`);
         paintBars($(".bars", assetsSvc), 45, "ok");
         $("[data-lat]", assetsSvc).textContent = "ok";
+      } else if (release.ok && apkAsset) {
+        setSvc("assets", "warn", "أندرويد متاح · ويندوز قيد النشر", "partial");
+        paintBars($(".bars", assetsSvc), -1, "wait");
+        $("[data-lat]", assetsSvc).textContent = "apk ok";
       } else if (release.ok) {
-        setSvc("assets", "warn", "فيه ملف ناقص في الإصدار", "partial");
+        setSvc("assets", "bad", "ملف أندرويد ناقص في الإصدار", "missing");
         paintBars($(".bars", assetsSvc), -1, "wait");
         $("[data-lat]", assetsSvc).textContent = "—";
       } else {
@@ -2294,15 +2295,15 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
       }
     }
 
-    /* --- overall --- */
-    if (release.ok && page.ok && apkAsset && exeAsset) {
-      overall(
-        "ok",
-        "كل الأنظمة تعمل",
-        "بيانات الإصدارات وملفات التحميل متاحة، والصفحة بترد طبيعي."
-      );
+    /* --- overall: Android release drives health; a pending Windows installer is not degradation --- */
+    if (release.ok && page.ok && apkAsset) {
+      if (exeAsset) {
+        overall("ok", "كل الأنظمة تعمل", "بيانات الإصدارات وملفات التحميل متاحة، والصفحة بترد طبيعي.");
+      } else {
+        overall("ok", "كل الأنظمة تعمل", "تحميل أندرويد متاح ومتحقق منه؛ مثبّت ويندوز لسه قيد النشر.");
+      }
     } else if (release.ok && page.ok) {
-      overall("degraded", "ملفات الإصدار ناقصة", "الصفحة شغالة، لكن فيه ملف تحميل لسه مش منشور. جرّب تاني بعد شوية.");
+      overall("degraded", "ملف أندرويد ناقص", "الصفحة شغالة وبيانات الإصدارات متاحة، لكن ملف أندرويد مش موجود في الإصدار الحالي.");
     } else if (page.ok) {
       overall("degraded", "خدمة واحدة متعثرة", "الصفحة شغالة، لكن بيانات الإصدارات مش متاحة دلوقتي. التحميل من الروابط الثابتة لسه بيشتغل.");
     } else {
