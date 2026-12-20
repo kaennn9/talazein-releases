@@ -1309,7 +1309,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
     <header class="hero">
       <div class="eyebrow" data-reveal>
         <span class="dot"></span>
-        <span>الإصدار <b data-version>v13.2.19</b></span>
+        <span>الإصدار <b data-version>v13.2.26</b></span>
         <span class="sep" data-date-wrap hidden>•</span>
         <span data-date data-date-wrap hidden>—</span>
       </div>
@@ -1338,7 +1338,7 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
       <div class="release" data-reveal>
         <div>
           <div class="k">الإصدار</div>
-          <div class="v" data-version>v13.2.19</div>
+          <div class="v" data-version>v13.2.26</div>
         </div>
         <div>
           <div class="k">آخر تحديث</div>
@@ -1609,49 +1609,69 @@ footer { border-top: 1px solid var(--line); margin-top: 40px; padding: 40px 0 60
       </div>
 
       <div class="filters" role="group" aria-label="تصفية التحديثات">
-        <button class="chip" data-filter="all" aria-pressed="true">الكل <span class="n">3</span></button>
-        <button class="chip" data-filter="identity" aria-pressed="false">الهوية <span class="n">0</span></button>
-        <button class="chip" data-filter="security" aria-pressed="false">الأمان <span class="n">2</span></button>
+        <button class="chip" data-filter="all" aria-pressed="true">الكل <span class="n">4</span></button>
+        <button class="chip" data-filter="features" aria-pressed="false">المميزات <span class="n">2</span></button>
         <button class="chip" data-filter="android" aria-pressed="false">أندرويد <span class="n">3</span></button>
-        <button class="chip" data-filter="windows" aria-pressed="false">ويندوز <span class="n">0</span></button>
-        <button class="chip" data-filter="site" aria-pressed="false">الموقع <span class="n">1</span></button>
+        <button class="chip" data-filter="windows" aria-pressed="false">ويندوز <span class="n">1</span></button>
       </div>
 
       <div class="log">
 
-        <article class="log-item" data-tags="android security site" data-reveal>
+        <article class="log-item" data-tags="android features" data-reveal>
           <div class="ver-card">
             <div class="ver-top">
-              <span class="ver-num">الإصدار القادم</span>
-              <span class="ver-date">قريبًا</span>
+              <span class="ver-num">v13.2.26</span>
+              <span class="ver-date">20 ديسمبر 2026</span>
               <span class="spacer"></span>
-              <span class="pill design">القادم</span>
-              <span class="pill security">أمان</span>
+              <span class="pill live">الحالي</span>
+              <span class="pill android">أندرويد</span>
             </div>
             <div class="ver-body">
               <ul>
-                <li><b>نافذة تحديث داخل التطبيق:</b> التطبيق بيفحص GitHub Releases بشكل دوري، ويعرض «تحديث الآن» و«تأجيل» عند وجود إصدار أحدث.</li>
-                <li><b>تنزيل عند الطلب:</b> مفيش ملف بينزل تلقائيًا قبل اختيارك؛ عند اختيار «تحديث الآن» يظهر تقدم التنزيل مع زر إعادة المحاولة.</li>
-                <li><b>تثبيت فوق الحالية:</b> بعد اكتمال التنزيل والتحقق من بصمة SHA-256، بيتثبّت الإصدار الجديد فوق النسخة القديمة من غير مسح البيانات.</li>
-                <li><b>تأجيل مريح:</b> عند اختيار «تأجيل» بنذكّرك لاحقًا، وإعداداتك ومحادثاتك تفضل زي ما هي.</li>
-                <li><b>ويندوز:</b> التحديث التلقائي على ويندوز هيبدأ بعد نشر أول مثبّت <code>telenex-setup-x64.exe</code>.</li>
+                <li><b>نسخة أخف بنحو 30%:</b> حجم ملف <code>telenex-android-arm64.apk</code> نزل من 87.9 ميجا لـ 61.5 ميجا بعد إزالة مكونات مش مستخدمة (Python وChaquopy والمحلّل) من غير ما تتأثر الوظائف الأساسية.</li>
+                <li><b>قناة شخصية مثبتة فوق القائمة:</b> قناة باسم الحساب وصورته بتظهر أول قائمة المحادثات، وبتجمع كل رسائل الخاص الواردة تلقائيًا.</li>
+                <li><b>جمع الفيو-وانس تلقائيًا:</b> صور وفيديوهات «المشاهدة مرة واحدة» بتتحفظ فورًا في <code>Downloads/telenex/ViewOnce</code> وبتتبعت للقناة الشخصية بدل ما تضيع بعد المشاهدة.</li>
+                <li><b>سكرول ذكي في الشات:</b> بيلحق أحدث الرسائل بس لما تكون قريب من آخر المحادثة، ولو طلعت لفوق مش هيرجع ينطّ لك لتحت لوحدها.</li>
               </ul>
             </div>
             <div class="ver-foot">
               <a href="#download">تحميل هذا الإصدار ←</a>
               <a href="#status">حالة الخدمات</a>
-              <span class="sha">next · android</span>
+              <span class="sha">build · android · arm64</span>
             </div>
           </div>
         </article>
 
-        <article class="log-item" data-tags="android security" data-reveal>
+        <article class="log-item" data-tags="windows features" data-reveal>
+          <div class="ver-card">
+            <div class="ver-top">
+              <span class="ver-num">v7.4.4.48</span>
+              <span class="ver-date">قيد النشر</span>
+              <span class="spacer"></span>
+              <span class="pill design">قيد البناء</span>
+              <span class="pill windows">ويندوز</span>
+            </div>
+            <div class="ver-body">
+              <ul>
+                <li><b>جمع رسائل الخاص تلقائيًا:</b> كل رسالة خاصة واردة بتتحوّل تلقائيًا لـ Saved Messages من غير تدخل منك.</li>
+                <li><b>جمع الفيو-وانس:</b> صور وفيديوهات «المشاهدة مرة واحدة» بتتحفظ في <code>Downloads/telenex/View Once</code> وبتتبعت للحساب.</li>
+                <li><b>ملاحظة:</b> تثبيت الشات الشخصي فوق قائمة المحادثات متاح في نسخة أندرويد فقط حاليًا.</li>
+              </ul>
+            </div>
+            <div class="ver-foot">
+              <a href="#download">تحميل هذا الإصدار ←</a>
+              <a href="#status">حالة الخدمات</a>
+              <span class="sha">build · windows · x64</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="log-item" data-tags="android" data-reveal>
           <div class="ver-card">
             <div class="ver-top">
               <span class="ver-num">v13.2.19</span>
               <span class="ver-date">19 ديسمبر 2026</span>
               <span class="spacer"></span>
-              <span class="pill live">الحالي</span>
               <span class="pill android">أندرويد</span>
             </div>
             <div class="ver-body">
