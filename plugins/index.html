@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>talazein — Plugins</title>
+<meta name="description" content="Plugins لـ talazein (Android · Desktop) — تحميل مباشر، تنصيب فوري بدون إعادة بناء.">
+<meta name="theme-color" content="#0b0b0e">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root{
+    color-scheme:dark light;
+    --bg:#0b0b0e; --card:rgba(255,255,255,.04); --line:rgba(255,255,255,.08);
+    --text:#f2f2f7; --muted:#9a9aa3;
+    --accent:#0a84ff; --accent2:#5e5ce6; --ok:#30d158; --warn:#ffd60a;
+    --radius:22px;
+    --font: -apple-system,"SF Pro Text","SF Pro Display","Helvetica Neue",Segoe UI,Roboto,"Noto Naskh Arabic",system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: light){
+    :root{ --bg:#f6f6f8; --card:rgba(255,255,255,.65); --line:rgba(0,0,0,.08);
+           --text:#0b0b0e; --muted:#5b5b63; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
+            -webkit-font-smoothing:antialiased}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(10,132,255,.15), transparent 60%),
+      radial-gradient(900px 400px at -10% 10%, rgba(94,92,230,.18), transparent 60%),
+      var(--bg);
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:40px 20px 80px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:28px}
+  .logo{
+    width:52px;height:52px;border-radius:16px;
+    background:linear-gradient(135deg,#0a84ff,#5e5ce6);
+    box-shadow:0 10px 30px rgba(10,132,255,.35), inset 0 0 0 .5px rgba(255,255,255,.3);
+    display:grid;place-items:center;font-weight:700;color:#fff;font-size:22px;letter-spacing:-.02em;
+  }
+  h1{font:600 28px/1.1 var(--font);letter-spacing:-.02em;margin:0}
+  .sub{color:var(--muted);margin:4px 0 0;font-size:15px}
+  .tabs{display:flex;gap:8px;margin:24px 0 18px;flex-wrap:wrap}
+  .pill{
+    padding:8px 14px;border-radius:999px;background:var(--card);
+    border:.5px solid var(--line);color:var(--text);font:500 13px var(--font);
+    cursor:pointer;transition:all .2s cubic-bezier(.4,0,.2,1);user-select:none
+  }
+  .pill:hover{filter:brightness(1.08)}
+  .pill.active{background:var(--accent);color:#fff;border-color:transparent;
+               box-shadow:0 6px 18px rgba(10,132,255,.35)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+  .card{
+    background:var(--card);
+    backdrop-filter:blur(24px) saturate(140%);
+    -webkit-backdrop-filter:blur(24px) saturate(140%);
+    border:.5px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+    display:flex;flex-direction:column;
+    transition:transform .25s cubic-bezier(.4,0,.2,1), box-shadow .25s;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,0,0,.18)}
+  .card-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .icon{
+    width:44px;height:44px;border-radius:14px;
+    background:linear-gradient(135deg,rgba(10,132,255,.9),rgba(94,92,230,.9));
+    display:grid;place-items:center;font-size:22px;
+    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.25);
+    flex-shrink:0
+  }
+  .card h2{font:600 17px var(--font);margin:0;letter-spacing:-.01em}
+  .platform{
+    display:inline-block;margin-top:2px;padding:2px 8px;border-radius:999px;
+    font:500 11px var(--font);background:rgba(127,127,127,.18);color:var(--muted)
+  }
+  .platform.android{background:rgba(48,209,88,.15);color:#30d158}
+  .platform.desktop{background:rgba(10,132,255,.15);color:#0a84ff}
+  .desc{color:var(--muted);font-size:14px;line-height:1.5;margin:6px 0 14px;flex:1}
+  .meta{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:10px}
+  .version{font:500 12px var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:9px 16px;border-radius:999px;
+    background:var(--accent);color:#fff;text-decoration:none;
+    font:600 13px var(--font);letter-spacing:.1px;
+    box-shadow:0 6px 18px rgba(10,132,255,.35);
+    transition:transform .15s, filter .2s
+  }
+  .btn:hover{filter:brightness(1.08)}
+  .btn:active{transform:scale(.97)}
+  .btn svg{width:14px;height:14px}
+  .install{
+    margin-top:36px;padding:20px;border-radius:var(--radius);
+    background:var(--card);border:.5px solid var(--line);
+  }
+  .install h3{font:600 16px var(--font);margin:0 0 10px;letter-spacing:-.01em}
+  .install p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 6px}
+  code{background:rgba(127,127,127,.18);padding:1px 7px;border-radius:7px;
+       font:500 12px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  footer{margin-top:30px;color:var(--muted);font-size:12px;text-align:center}
+  footer a{color:var(--muted)}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">t</div>
+    <div>
+      <h1>Plugins</h1>
+      <p class="sub">إضافات جاهزة لـ talazein — تنصيب فوري، بدون إعادة بناء.</p>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <span class="pill active" data-f="all">الكل</span>
+    <span class="pill" data-f="android">Android</span>
+    <span class="pill" data-f="desktop">Desktop</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <section class="install">
+    <h3>طريقة التنصيب</h3>
+    <p><b>Android:</b> نزّل ملف <code>.plugin</code>، افتح talazein، روح <code>الإعدادات → Plugins</code> واضغط «استيراد» ثم اختار الملف. هيشتغل فوراً بدون تحديث التطبيق.</p>
+    <p><b>Desktop:</b> نزّل ملف <code>.plugin</code> وحطّه في مجلد الـ plugins:</p>
+    <p>• Windows: <code>%APPDATA%\Talazein\plugins\</code><br>
+       • macOS: <code>~/Library/Application Support/Talazein/plugins/</code><br>
+       • Linux: <code>~/.local/share/Talazein/plugins/</code></p>
+    <p>بعدها افتح <code>Settings → Plugins</code> وفعّله.</p>
+  </section>
+
+  <footer>
+    <a href="https://github.com/kaennn9/talazein-releases">talazein-releases</a> ·
+    <a href="../">صفحة التحميل الرئيسية</a>
+  </footer>
+</div>
+
+<script>
+const PLUGINS = [
+  {
+    id: "copy_manager_pro_android",
+    name: "Copy Manager Pro",
+    platform: "android",
+    icon: "🧲",
+    version: "1.0.0",
+    desc: "ناسخ صامت ومرن ينسخ ملايين الرسائل بين القنوات، يحفظ الحالة على القرص فيكمل بعد قفل البرنامج أو انقطاع النت. يحترم حدود السيرفر بهدوء بدون أي إشعارات مزعجة.",
+    file: "copy_manager_pro_android.plugin"
+  },
+  {
+    id: "copy_manager_pro_desktop",
+    name: "Copy Manager Pro",
+    platform: "desktop",
+    icon: "🧲",
+    version: "1.0.0",
+    desc: "نفس Copy Manager Pro لكن للـ Desktop — بلوحة تحكم زجاجية بتصميم iOS مع تقدم مباشر وأزرار Pause/Resume/Cancel.",
+    file: "copy_manager_pro_desktop.plugin"
+  },
+  {
+    id: "ios_theme_android",
+    name: "iOS Theme",
+    platform: "android",
+    icon: "✨",
+    version: "1.0.0",
+    desc: "تدرجات ألوان iOS ناعمة على الحوارات، السويتشات، وزرار القوائم. بيتعامل مع تيمة talazein بأمان (الحقول الناقصة بتتجاهل بصمت).",
+    file: "ios_theme_android.plugin"
+  },
+  {
+    id: "ios_theme_desktop",
+    name: "iOS Theme",
+    platform: "desktop",
+    icon: "✨",
+    version: "1.0.0",
+    desc: "لوحة زجاجية بتصميم iOS 2027 بتعرض لوحة الألوان، تفضيلات المظهر، والخطوط الناعمة. (ملاحظة أمينة: التغيير العام للـ chat list يحتاج rebuild).",
+    file: "ios_theme_desktop.plugin"
+  }
+];
+
+const grid = document.getElementById("grid");
+const tabs = document.getElementById("tabs");
+
+function render(filter){
+  grid.innerHTML = "";
+  for (const p of PLUGINS){
+    if (filter !== "all" && p.platform !== filter) continue;
+    const el = document.createElement("div");
+    el.className = "card";
+    el.innerHTML = `
+      <div class="card-head">
+        <div class="icon">${p.icon}</div>
+        <div>
+          <h2>${p.name}</h2>
+          <span class="platform ${p.platform}">${p.platform === "android" ? "Android" : "Desktop"}</span>
+        </div>
+      </div>
+      <p class="desc">${p.desc}</p>
+      <div class="meta">
+        <span class="version">v${p.version}</span>
+        <a class="btn" href="${p.file}" download>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3v8m0 0l-3-3m3 3l3-3M3 13h10"/>
+          </svg>
+          تحميل
+        </a>
+      </div>
+    `;
+    grid.appendChild(el);
+  }
+}
+
+tabs.addEventListener("click", (e) => {
+  const p = e.target.closest(".pill");
+  if (!p) return;
+  for (const x of tabs.querySelectorAll(".pill")) x.classList.remove("active");
+  p.classList.add("active");
+  render(p.dataset.f);
+});
+
+render("all");
+</script>
+</body>
+</html>

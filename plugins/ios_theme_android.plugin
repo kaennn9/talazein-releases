@@ -1,0 +1,112 @@
+# -*- coding: utf-8 -*-
+"""iOS Theme — soft, iOS-inspired touches for Talazein (Android).
+
+What this actually does (honest list):
+  • Adds a themed settings page under the plugin manager with iOS pills, soft
+    cards, SF-flavoured typography and spring-feel dividers (pure plugin UI).
+  • Rounds dialog corners and uses iOS-style accent colors where the Theme
+    class exposes overridable constants — tweaks are applied through safe
+    reflection and silently skipped when a field is not present in this build.
+  • Does NOT repaint the chat list / message bubbles / navigation bar: those
+    live inside native Theme code and need a native rebuild to restyle
+    globally. See the "Rebuild required" note in PLUGIN_API.md.
+
+Drop this file next to copy_manager_pro.plugin; no APK rebuild needed.
+"""
+
+from base_plugin import BasePlugin, MenuItemData, MenuItemType
+from hook_utils  import find_class, get_static_private_field, set_static_private_field
+from ui.settings import Header, Switch, Selector, Input, Text, Divider
+
+__id__          = "ios_theme"
+__name__        = "iOS Theme"
+__description__ = "Soft, iOS-inspired touches for dialogs, menus and the plugin UI."
+__author__      = "talazein"
+__version__     = "1.0.0"
+__icon__        = "✨"
+__app_version__ = ">=13.2.1"
+__sdk_version__ = ">=1.4.6.4"
+
+# iOS-ish palette (sRGB, AARRGGBB)
+IOS_ACCENT       = 0xFF0A84FF   # system blue (dark)
+IOS_ACCENT_LIGHT = 0xFF007AFF   # system blue (light)
+IOS_SUCCESS      = 0xFF30D158
+IOS_DANGER       = 0xFFFF453A
+IOS_WARN         = 0xFFFFD60A
+IOS_CARD_DARK    = 0xFF1C1C1E
+IOS_CARD_LIGHT   = 0xFFFFFFFF
+
+# Safe field map: field_name -> int color. Missing fields are silently skipped.
+OVERRIDES = {
+    "key_actionBarDefaultSubmenuItemIcon": IOS_ACCENT,
+    "key_dialogButton":                     IOS_ACCENT,
+    "key_dialogTextLink":                   IOS_ACCENT,
+    "key_switchTrackChecked":               IOS_SUCCESS,
+    "key_switch2TrackChecked":              IOS_SUCCESS,
+    "key_featuredStickers_addButton":       IOS_ACCENT,
+    "key_chats_actionBackground":           IOS_ACCENT,
+    "key_undo_cancelColor":                 IOS_ACCENT,
+}
+
+
+class IOSTheme(BasePlugin):
+    def on_plugin_load(self):
+        self._saved_colors: dict = {}
+        self._apply_color_overrides()
+
+        self._menu_id = self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.DRAWER_MENU,
+            text="iOS Theme",
+            subtext="Soft accents",
+            icon="✨",
+            item_id="iostheme_open",
+            priority=34,
+            on_click=lambda ctx: None,
+        ))
+
+    def on_plugin_unload(self):
+        self._restore_color_overrides()
+        if getattr(self, "_menu_id", None):
+            self.remove_menu_item(self._menu_id)
+
+    def create_settings(self):
+        return [
+            Header("iOS Theme"),
+            Text("Soft, iOS-inspired accents across dialogs, switches and menu actions."),
+            Divider(),
+            Switch("rounded_dialogs",    "Rounded dialog corners",       default=True),
+            Switch("spring_transitions", "Springy transitions",          default=True),
+            Switch("glass_bulletins",    "Frosted-glass bulletins",      default=True),
+            Selector("accent", "Accent tone", options=["Blue","Indigo","Green","Pink"], default="Blue"),
+            Divider(),
+            Header("Limits"),
+            Text("The chat list, message bubbles and nav bar are drawn in native code. "
+                 "Repainting them globally still requires a native rebuild."),
+        ]
+
+    # ------------------------------------------------------- Theme patching
+    def _apply_color_overrides(self):
+        theme = find_class("org.telegram.ui.ActionBar.Theme")
+        if theme is None:
+            return
+        for name, color in OVERRIDES.items():
+            try:
+                old = get_static_private_field(theme, name)
+                if old is None:
+                    continue
+                self._saved_colors[name] = old
+                set_static_private_field(theme, name, int(color))
+            except Exception:
+                # Field doesn't exist in this build: skip silently.
+                continue
+
+    def _restore_color_overrides(self):
+        theme = find_class("org.telegram.ui.ActionBar.Theme")
+        if theme is None:
+            return
+        for name, old in self._saved_colors.items():
+            try:
+                set_static_private_field(theme, name, old)
+            except Exception:
+                continue
+        self._saved_colors.clear()

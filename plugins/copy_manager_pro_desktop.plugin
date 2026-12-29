@@ -1,0 +1,312 @@
+# -*- coding: utf-8 -*-
+"""Copy Manager Pro — silent, resumable, iOS-styled bulk forwarder (Desktop).
+
+Mirrors the Android plugin of the same name. Respects Telegram's rate limits
+silently (no FLOOD_WAIT popups). Queue persists to disk so a job of millions
+of messages survives restarts and bad networks.
+
+Works only on channels whose owner has NOT enabled Restrict Saving Content.
+"""
+
+import json
+import time
+import traceback
+from typing import Any, Dict, List, Optional
+
+from base_plugin  import BasePlugin, MenuItemData, MenuItemType
+from client_utils import (
+    send_request, run_on_queue, get_messages_controller, get_user_config,
+    PLUGINS_QUEUE,
+)
+from ui.webapp import show_html
+
+
+__id__           = "copy_manager_pro"
+__name__         = "Copy Manager Pro"
+__description__  = "Silent, resumable bulk forwarder with an iOS-style panel."
+__author__       = "talazein"
+__version__      = "1.0.0"
+__icon__         = "🧲"
+__desktop__      = True
+__desktop_os__   = "cross-platform"
+__permissions__  = ["ui", "settings"]
+
+BATCH_SIZE          = 100
+MIN_GAP_MS          = 1200
+BACKOFF_ON_FLOOD_MS = 2000
+MAX_RETRIES         = 6
+STATE_KEY           = "queue_v1"
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+class JobState:
+    __slots__ = ("src_peer", "dst_peer", "ids", "cursor", "copied", "started_at", "paused")
+
+    def __init__(self, src_peer: int, dst_peer: int, ids: List[int]):
+        self.src_peer, self.dst_peer = int(src_peer), int(dst_peer)
+        self.ids = [int(i) for i in ids]
+        self.cursor = 0
+        self.copied = 0
+        self.started_at = _now_ms()
+        self.paused = False
+
+    @classmethod
+    def from_json(cls, b: Dict[str, Any]) -> "JobState":
+        s = cls(b["src_peer"], b["dst_peer"], b.get("ids", []))
+        s.cursor, s.copied = int(b.get("cursor", 0)), int(b.get("copied", 0))
+        s.started_at, s.paused = int(b.get("started_at", _now_ms())), bool(b.get("paused", False))
+        return s
+
+    def to_json(self):
+        return {"src_peer": self.src_peer, "dst_peer": self.dst_peer, "ids": self.ids,
+                "cursor": self.cursor, "copied": self.copied,
+                "started_at": self.started_at, "paused": self.paused}
+
+    @property
+    def total(self):     return len(self.ids)
+    @property
+    def done(self):      return self.cursor >= self.total
+    @property
+    def remaining(self): return max(0, self.total - self.cursor)
+
+
+PANEL_HTML = """<!doctype html><meta charset=utf-8>
+<style>
+  :root{color-scheme:dark light}
+  html,body{margin:0;height:100%;font:14px -apple-system,SF Pro Text,Segoe UI,system-ui}
+  body{background:transparent;color:inherit;padding:16px}
+  .card{backdrop-filter:blur(24px) saturate(140%);background:rgba(255,255,255,.08);
+        border:.5px solid rgba(255,255,255,.14);border-radius:20px;padding:18px;
+        box-shadow:0 10px 30px rgba(0,0,0,.2)}
+  h1{font:600 20px -apple-system,SF Pro Display;margin:0 0 6px}
+  .sub{opacity:.65;margin:0 0 14px}
+  .bar{height:8px;border-radius:999px;background:rgba(127,127,127,.25);overflow:hidden;margin:10px 0}
+  .fill{height:100%;width:0;background:linear-gradient(90deg,#64d2ff,#5e5ce6);
+        transition:width .5s cubic-bezier(.4,.0,.2,1)}
+  .row{display:flex;justify-content:space-between;font:500 13px tabular-nums}
+  .pill{display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(127,127,127,.18);
+        font:500 12px;letter-spacing:.2px;margin-right:8px;cursor:pointer;user-select:none}
+  .pill.primary{background:#0a84ff;color:#fff}
+  .pill:hover{filter:brightness(1.08)}
+  .muted{opacity:.55;font-size:12px;margin-top:12px}
+</style>
+<div class=card>
+  <h1>Copy Manager Pro</h1>
+  <p class=sub id=state>Idle</p>
+  <div class=bar><div class=fill id=fill></div></div>
+  <div class=row><span id=count>0 / 0</span><span id=pct>0%</span></div>
+  <div style=margin-top:14px>
+    <span class="pill primary" id=resume>Resume</span>
+    <span class="pill" id=pause>Pause</span>
+    <span class="pill" id=cancel>Cancel</span>
+  </div>
+  <div class=muted>Rate limits are handled silently; no popups.
+   Works on channels without restricted saving.</div>
+</div>
+<script>
+  const send = (k) => window.exd && window.exd.send(JSON.stringify({kind:k}));
+  for (const id of ["resume","pause","cancel"]) document.getElementById(id).onclick = () => send(id);
+  window.exdUpdate = (j) => {
+    const total = j.total|0, cursor = j.cursor|0;
+    const pct = total ? Math.floor(100*cursor/total) : 0;
+    document.getElementById("state").textContent =
+      j.paused ? "Paused" : (j.running ? "Copying…" : (j.done ? "Done" : "Idle"));
+    document.getElementById("count").textContent = cursor.toLocaleString()+" / "+total.toLocaleString();
+    document.getElementById("pct").textContent = pct+"%";
+    document.getElementById("fill").style.width = pct+"%";
+  };
+  send("refresh");
+</script>"""
+
+
+class CopyManagerPro(BasePlugin):
+    def on_plugin_load(self):
+        self._job: Optional[JobState] = None
+        self._running = False
+        self._cancel_flag = False
+        self._panel_token = None
+
+        self._load_job()
+
+        self._menu_id = self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.DRAWER_MENU,
+            text="Copy Manager Pro",
+            subtext="Silent bulk forward",
+            icon="🧲",
+            item_id="cmp_open",
+            priority=35,
+            on_click=lambda ctx: self._open_panel(),
+        ))
+
+        if self._job and not self._job.done and not self._job.paused:
+            self._schedule_next(500)
+
+    def on_plugin_unload(self):
+        self._cancel_flag = True
+        self._running = False
+        if getattr(self, "_menu_id", None):
+            self.remove_menu_item(self._menu_id)
+        self._save_job()
+
+    # ------------------------------------------------------- state storage
+    def _load_job(self):
+        blob = self.get_setting(STATE_KEY, None)
+        if blob:
+            try:
+                self._job = JobState.from_json(blob)
+            except Exception:
+                self.log("Discarded corrupt state: " + traceback.format_exc())
+                self._job = None
+
+    def _save_job(self):
+        self.set_setting(STATE_KEY, self._job.to_json() if self._job else None)
+
+    # ---------------------------------------------------------------- UI
+    def _open_panel(self):
+        self._panel_token = show_html(
+            PANEL_HTML,
+            title="Copy Manager Pro",
+            width=420, height=320,
+            on_message=self._on_panel_message,
+            on_close=lambda: setattr(self, "_panel_token", None),
+        )
+        self._push_panel()
+
+    def _push_panel(self):
+        if not self._panel_token:
+            return
+        j = self._job
+        state = {
+            "total":   j.total  if j else 0,
+            "cursor":  j.cursor if j else 0,
+            "paused":  bool(j.paused) if j else False,
+            "running": bool(self._running),
+            "done":    bool(j.done) if j else True,
+        }
+        try:
+            self._panel_token.eval("window.exdUpdate(%s)" % json.dumps(state))
+        except Exception:
+            pass
+
+    def _on_panel_message(self, message: str):
+        try:
+            data = json.loads(message)
+        except Exception:
+            return
+        kind = data.get("kind")
+        if   kind == "refresh": self._push_panel()
+        elif kind == "pause":   self._pause()
+        elif kind == "resume":  self._resume()
+        elif kind == "cancel":  self._cancel_job()
+
+    # -------------------------------------------------------------- queue
+    def enqueue(self, src_peer: int, dst_peer: int, ids: List[int]) -> bool:
+        if self._job and not self._job.done:
+            return False
+        self._job = JobState(src_peer, dst_peer, ids)
+        self._save_job()
+        self._schedule_next(200)
+        return True
+
+    def _pause(self):
+        if self._job:
+            self._job.paused = True
+            self._save_job()
+            self._push_panel()
+
+    def _resume(self):
+        if self._job and self._job.paused:
+            self._job.paused = False
+            self._save_job()
+            self._schedule_next(200)
+            self._push_panel()
+
+    def _cancel_job(self):
+        self._cancel_flag = True
+        self._job = None
+        self._running = False
+        self._save_job()
+        self._push_panel()
+
+    # ------------------------------------------------------------- engine
+    def _schedule_next(self, delay_ms: int):
+        if self._running or not self._job or self._job.paused or self._job.done:
+            return
+        self._running = True
+        run_on_queue(self._tick, queue_name=PLUGINS_QUEUE, delay=delay_ms)
+
+    def _tick(self):
+        self._running = False
+        self._push_panel()
+        if self._cancel_flag or not self._job or self._job.paused or self._job.done:
+            return
+        batch = self._job.ids[self._job.cursor : self._job.cursor + BATCH_SIZE]
+        if not batch:
+            return
+        self._forward(batch, 0)
+
+    def _forward(self, batch: List[int], attempt: int):
+        if not self._job:
+            return
+        from org.telegram.tgnet import TLRPC
+        account = get_user_config().getCurrentAccount()
+        req = TLRPC.TL_messages_forwardMessages()
+        req.from_peer = get_messages_controller(account).getInputPeer(self._job.src_peer)
+        req.to_peer   = get_messages_controller(account).getInputPeer(self._job.dst_peer)
+        req.id        = batch
+        req.random_id = [((int(time.time()*1e6) + i) & 0x7FFFFFFFFFFFFFFF)
+                          for i, _ in enumerate(batch)]
+        req.silent     = True
+        req.background = True
+
+        def on_response(response, error):
+            if self._cancel_flag or not self._job:
+                return
+            if error is not None:
+                wait_ms = self._compute_backoff(error)
+                if wait_ms is not None:
+                    self._schedule_next(wait_ms + BACKOFF_ON_FLOOD_MS); return
+                if attempt < MAX_RETRIES and _is_transient(error):
+                    self._forward(batch, attempt + 1); return
+                self._job.paused = True
+                self._save_job()
+                self._push_panel()
+                self.log("Copy paused: " + _describe_error(error))
+                return
+            self._job.cursor += len(batch)
+            self._job.copied += len(batch)
+            self._save_job()
+            self._push_panel()
+            if not self._job.done:
+                self._schedule_next(MIN_GAP_MS)
+
+        send_request(req, on_response, account=account)
+
+    @staticmethod
+    def _compute_backoff(error) -> Optional[int]:
+        try:
+            if getattr(error, "code", 0) == 420 and "FLOOD_WAIT_" in str(error.text):
+                secs = int(str(error.text).split("FLOOD_WAIT_")[1])
+                return max(1000, secs * 1000)
+            if getattr(error, "code", 0) == -500:
+                return 3000
+        except Exception:
+            pass
+        return None
+
+
+def _is_transient(error) -> bool:
+    try:
+        return int(getattr(error, "code", 0)) in (-500, 500, 502, 503, 504)
+    except Exception:
+        return False
+
+
+def _describe_error(error) -> str:
+    try:
+        return f"{getattr(error, 'code', '?')} {getattr(error, 'text', '')}"
+    except Exception:
+        return "unknown error"

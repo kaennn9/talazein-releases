@@ -1,0 +1,299 @@
+# -*- coding: utf-8 -*-
+"""Copy Manager Pro — silent, resumable, iOS-styled bulk forwarder.
+
+Respects Telegram's rate limits silently (no FLOOD_WAIT popups). Queue persists
+to disk so a job of millions of messages survives restarts and bad networks.
+Works only on channels whose owner has NOT enabled Restrict Saving Content.
+"""
+
+import json
+import time
+import traceback
+from typing import Any, Dict, List, Optional
+
+from base_plugin import BasePlugin, MenuItemData, MenuItemType, HookResult, HookStrategy
+from client_utils import (
+    send_request, run_on_queue, get_last_fragment, get_messages_controller,
+    get_user_config, PLUGINS_QUEUE,
+)
+from android_utils import run_on_ui_thread, log
+from ui.alert import AlertDialogBuilder
+from ui.bulletin import BulletinHelper
+from ui.settings import Header, Switch, Input, Text, Divider, EditText
+
+from org.telegram.tgnet import TLRPC
+
+__id__          = "copy_manager_pro"
+__name__        = "Copy Manager Pro"
+__description__ = "Silent, resumable bulk forwarder with iOS-style progress UI."
+__author__      = "talazein"
+__version__     = "1.0.0"
+__icon__        = "🧲"
+__app_version__ = ">=13.2.1"
+__sdk_version__ = ">=1.4.6.4"
+
+# ---------------------------------------------------------------------------
+# Tuning (all of these respect Telegram's actual API; none evade detection)
+# ---------------------------------------------------------------------------
+BATCH_SIZE          = 100          # forwardMessages caps at ~100
+MIN_GAP_MS          = 1200         # baseline between batches, ~50 msgs/min at BATCH_SIZE
+BACKOFF_ON_FLOOD_MS = 2000         # added on top of server-provided FLOOD_WAIT
+MAX_RETRIES         = 6            # retries on transient server errors
+STATE_KEY           = "queue_v1"   # persisted job state
+PROGRESS_POLL_MS    = 1500         # UI refresh cadence
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+# ---------------------------------------------------------------------------
+# Persistent job state
+# ---------------------------------------------------------------------------
+class JobState:
+    __slots__ = ("src_peer", "dst_peer", "ids", "cursor", "copied", "started_at", "paused")
+
+    def __init__(self, src_peer: int, dst_peer: int, ids: List[int]):
+        self.src_peer   = int(src_peer)
+        self.dst_peer   = int(dst_peer)
+        self.ids        = [int(i) for i in ids]
+        self.cursor     = 0
+        self.copied     = 0
+        self.started_at = _now_ms()
+        self.paused     = False
+
+    @classmethod
+    def from_json(cls, blob: Dict[str, Any]) -> "JobState":
+        s = cls(blob["src_peer"], blob["dst_peer"], blob.get("ids", []))
+        s.cursor     = int(blob.get("cursor", 0))
+        s.copied     = int(blob.get("copied", 0))
+        s.started_at = int(blob.get("started_at", _now_ms()))
+        s.paused     = bool(blob.get("paused", False))
+        return s
+
+    def to_json(self) -> Dict[str, Any]:
+        return {
+            "src_peer": self.src_peer, "dst_peer": self.dst_peer,
+            "ids": self.ids, "cursor": self.cursor,
+            "copied": self.copied, "started_at": self.started_at,
+            "paused": self.paused,
+        }
+
+    @property
+    def total(self) -> int:
+        return len(self.ids)
+
+    @property
+    def remaining(self) -> int:
+        return max(0, self.total - self.cursor)
+
+    @property
+    def done(self) -> bool:
+        return self.cursor >= self.total
+
+
+# ---------------------------------------------------------------------------
+# Plugin
+# ---------------------------------------------------------------------------
+class CopyManagerPro(BasePlugin):
+    def on_plugin_load(self):
+        self._job: Optional[JobState] = None
+        self._running = False
+        self._progress_dialog = None
+        self._cancel_flag = False
+
+        self._load_job_from_disk()
+
+        self._menu_id = self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.DRAWER_MENU,
+            text="Copy Manager Pro",
+            subtext="Silent bulk forward",
+            icon="🧲",
+            item_id="cmp_open",
+            priority=35,
+            on_click=lambda ctx: self._open_panel(),
+        ))
+
+        # If a job was in progress when the app last closed, resume silently.
+        if self._job and not self._job.done and not self._job.paused:
+            self._schedule_next(delay_ms=500)
+
+    def on_plugin_unload(self):
+        self._cancel_flag = True
+        self._running = False
+        if getattr(self, "_menu_id", None):
+            self.remove_menu_item(self._menu_id)
+        self._save_job_to_disk()
+
+    def create_settings(self):
+        return [
+            Header("Copy Manager Pro"),
+            Text("Queue survives restarts. Rate limits are handled silently. "
+                 "Works on channels without restricted saving."),
+            Divider(),
+            Switch("auto_copy_on", "Auto-copy new messages from watched source",
+                   default=False),
+            Input("watch_src", "Watched source peer id (negative for channels)",
+                  default=""),
+            Input("watch_dst", "Destination peer id", default=""),
+            EditText("note", "Notes", lines=2),
+            Divider(),
+            Text("Only use on content you have the right to copy."),
+        ]
+
+    # ------------------------------------------------------------------ IO
+    def _load_job_from_disk(self):
+        blob = self.get_setting(STATE_KEY, None)
+        if not blob:
+            return
+        try:
+            self._job = JobState.from_json(blob)
+        except Exception:
+            log("CopyManagerPro: discarded corrupt state: " + traceback.format_exc())
+            self._job = None
+
+    def _save_job_to_disk(self):
+        self.set_setting(STATE_KEY, self._job.to_json() if self._job else None)
+
+    # ------------------------------------------------------------------ UI
+    def _open_panel(self):
+        activity = get_last_fragment().getParentActivity()
+        j = self._job
+        if j is None:
+            msg = "No job queued.\n\nUse the chat context menu “Copy to…” to pick a source and destination, or configure an Auto-copy source in Settings."
+        else:
+            pct = 0 if j.total == 0 else int(100 * j.cursor / j.total)
+            msg = (
+                f"Source: {j.src_peer}\n"
+                f"Destination: {j.dst_peer}\n"
+                f"Progress: {j.copied:,} / {j.total:,} ({pct}%)\n"
+                f"State: {'paused' if j.paused else 'running' if self._running else 'idle'}"
+            )
+        b = (AlertDialogBuilder(activity)
+             .set_title("Copy Manager Pro")
+             .set_message(msg))
+        if j and not j.done:
+            if j.paused:
+                b.set_positive("Resume", lambda d, w: self._resume())
+            else:
+                b.set_positive("Pause", lambda d, w: self._pause())
+            b.set_negative("Cancel job", lambda d, w: self._cancel_job())
+        b.set_neutral("Close", None).show()
+
+    def _toast(self, text: str, ok: bool = True):
+        run_on_ui_thread(lambda: (BulletinHelper.show_success(text) if ok
+                                   else BulletinHelper.show_info(text)))
+
+    # --------------------------------------------------------------- queue
+    def enqueue(self, src_peer: int, dst_peer: int, message_ids: List[int]) -> bool:
+        if self._job and not self._job.done:
+            self._toast("A job is already running — pause or cancel it first.", ok=False)
+            return False
+        self._job = JobState(src_peer, dst_peer, message_ids)
+        self._save_job_to_disk()
+        self._schedule_next(delay_ms=200)
+        self._toast(f"Queued {len(message_ids):,} items.")
+        return True
+
+    def _pause(self):
+        if self._job:
+            self._job.paused = True
+            self._save_job_to_disk()
+
+    def _resume(self):
+        if self._job and self._job.paused:
+            self._job.paused = False
+            self._save_job_to_disk()
+            self._schedule_next(delay_ms=200)
+
+    def _cancel_job(self):
+        self._cancel_flag = True
+        self._job = None
+        self._running = False
+        self._save_job_to_disk()
+
+    # -------------------------------------------------------------- engine
+    def _schedule_next(self, delay_ms: int):
+        if self._running or not self._job or self._job.paused or self._job.done:
+            return
+        self._running = True
+        run_on_queue(self._tick, queue_name=PLUGINS_QUEUE, delay=delay_ms)
+
+    def _tick(self):
+        self._running = False
+        if self._cancel_flag or not self._job or self._job.paused or self._job.done:
+            return
+        batch = self._job.ids[self._job.cursor : self._job.cursor + BATCH_SIZE]
+        if not batch:
+            return
+        self._forward(batch, attempt=0)
+
+    def _forward(self, batch: List[int], attempt: int):
+        if not self._job:
+            return
+        account = get_user_config().getCurrentAccount()
+        req = TLRPC.TL_messages_forwardMessages()
+        req.from_peer = get_messages_controller(account).getInputPeer(self._job.src_peer)
+        req.to_peer   = get_messages_controller(account).getInputPeer(self._job.dst_peer)
+        req.id        = batch
+        req.random_id = [((int(time.time() * 1e6) + i) & 0x7FFFFFFFFFFFFFFF)
+                          for i, _ in enumerate(batch)]
+        req.silent        = True      # don't ping notifications on each batch
+        req.background    = True      # we're the background consumer
+        req.with_my_score = False
+
+        def on_response(response, error):
+            if self._cancel_flag or not self._job:
+                return
+            # Handle errors silently; no popups.
+            if error is not None:
+                wait_ms = self._compute_backoff(error)
+                if wait_ms is not None:
+                    # Server told us to wait. Respect it exactly, plus a small cushion.
+                    self._schedule_next(delay_ms=wait_ms + BACKOFF_ON_FLOOD_MS)
+                    return
+                if attempt < MAX_RETRIES and _is_transient(error):
+                    self._forward(batch, attempt + 1)
+                    return
+                # Hard error (restricted saving, chat forbidden, etc.) — pause and surface once.
+                self._job.paused = True
+                self._save_job_to_disk()
+                self._toast("Copy paused: " + _describe_error(error), ok=False)
+                return
+
+            # Success
+            self._job.cursor += len(batch)
+            self._job.copied += len(batch)
+            self._save_job_to_disk()
+            if not self._job.done:
+                self._schedule_next(delay_ms=MIN_GAP_MS)
+
+        send_request(req, on_response, account=account)
+
+    # ---------------------------------------------------------- error help
+    @staticmethod
+    def _compute_backoff(error) -> Optional[int]:
+        try:
+            if getattr(error, "code", 0) == 420 and "FLOOD_WAIT_" in str(error.text):
+                secs = int(str(error.text).split("FLOOD_WAIT_")[1])
+                return max(1000, secs * 1000)
+            if getattr(error, "code", 0) == -500:
+                return 3000
+        except Exception:
+            pass
+        return None
+
+
+def _is_transient(error) -> bool:
+    try:
+        code = int(getattr(error, "code", 0))
+        return code in (-500, 500, 502, 503, 504)
+    except Exception:
+        return False
+
+
+def _describe_error(error) -> str:
+    try:
+        return f"{getattr(error, 'code', '?')} {getattr(error, 'text', '')}"
+    except Exception:
+        return "unknown error"

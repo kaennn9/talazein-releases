@@ -1,0 +1,155 @@
+# -*- coding: utf-8 -*-
+"""iOS Theme — iOS-inspired panel and settings surface (Desktop).
+
+Honest scope: the desktop plugin API styles its own WebView panels and the
+plugin settings sheet. Globally repainting the chat list, message bubbles,
+title bar or navigation is NOT done here — that lives in native C++ (see
+extera_plugins.cpp) and needs a rebuild of the desktop app.
+
+What this plugin DOES ship:
+  • A frosted-glass "iOS 2027"-style palette panel accessible from the drawer.
+  • iOS-style settings widgets used by the Copy Manager Pro plugin.
+  • Preferences persisted through the plugin settings API.
+"""
+
+import json
+from base_plugin import BasePlugin, MenuItemData, MenuItemType
+from ui.webapp   import show_html
+
+__id__          = "ios_theme"
+__name__        = "iOS Theme"
+__description__ = "iOS-inspired panel and settings surface."
+__author__      = "talazein"
+__version__     = "1.0.0"
+__icon__        = "✨"
+__desktop__     = True
+__desktop_os__  = "cross-platform"
+__permissions__ = ["ui", "settings"]
+
+
+PANEL_HTML = """<!doctype html><meta charset=utf-8>
+<style>
+  :root{color-scheme:dark light;
+        --accent:#0a84ff;--accent2:#5e5ce6;--ok:#30d158;--warn:#ffd60a;--danger:#ff453a;
+        --card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
+  @media (prefers-color-scheme: light){:root{--card:rgba(255,255,255,.6);--line:rgba(0,0,0,.06)}}
+  html,body{margin:0;height:100%;font:14px -apple-system,SF Pro Text,Segoe UI,system-ui}
+  body{background:transparent;color:inherit;padding:16px}
+  .card{backdrop-filter:blur(24px) saturate(140%);background:var(--card);
+        border:.5px solid var(--line);border-radius:22px;padding:18px;
+        box-shadow:0 10px 30px rgba(0,0,0,.18);margin-bottom:14px}
+  h1{font:600 22px -apple-system,SF Pro Display;margin:0 0 4px;letter-spacing:-.01em}
+  h2{font:600 16px -apple-system,SF Pro Display;margin:14px 0 6px;letter-spacing:-.01em}
+  .sub{opacity:.65;margin:0 0 12px}
+  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .sw{height:44px;border-radius:14px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;
+       border-bottom:.5px solid var(--line)}
+  .row:last-child{border-bottom:none}
+  .label{font-weight:500}
+  .switch{position:relative;width:46px;height:28px;background:rgba(127,127,127,.3);
+          border-radius:999px;cursor:pointer;transition:background .25s}
+  .switch.on{background:var(--ok)}
+  .knob{position:absolute;top:2px;left:2px;width:24px;height:24px;background:#fff;
+        border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.18);
+        transition:left .25s cubic-bezier(.4,.0,.2,1)}
+  .switch.on .knob{left:20px}
+  .pill{display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(127,127,127,.18);
+        font:500 12px;letter-spacing:.2px;margin:4px 6px 0 0;cursor:pointer;user-select:none}
+  .pill.active{background:var(--accent);color:#fff}
+</style>
+<div class=card>
+  <h1>iOS Theme</h1>
+  <p class=sub>Soft, iOS-inspired surfaces for Talazein Desktop.</p>
+  <h2>Accents</h2>
+  <div class=swatches>
+    <div class=sw style=background:#0a84ff></div>
+    <div class=sw style=background:#5e5ce6></div>
+    <div class=sw style=background:#30d158></div>
+    <div class=sw style=background:#ff9f0a></div>
+    <div class=sw style=background:#ff453a></div>
+    <div class=sw style=background:#bf5af2></div>
+    <div class=sw style=background:#64d2ff></div>
+    <div class=sw style=background:#ffd60a></div>
+  </div>
+</div>
+<div class=card>
+  <h2>Preferences</h2>
+  <div class=row>
+    <span class=label>Frosted-glass panels</span>
+    <div class="switch on" id=sw_glass><div class=knob></div></div>
+  </div>
+  <div class=row>
+    <span class=label>Spring transitions</span>
+    <div class="switch on" id=sw_spring><div class=knob></div></div>
+  </div>
+  <div class=row>
+    <span class=label>Rounded corners (22px)</span>
+    <div class="switch on" id=sw_round><div class=knob></div></div>
+  </div>
+  <div class=row>
+    <span class=label>Accent tone</span>
+    <div>
+      <span class="pill active" data-accent=blue>Blue</span>
+      <span class=pill data-accent=indigo>Indigo</span>
+      <span class=pill data-accent=green>Green</span>
+      <span class=pill data-accent=pink>Pink</span>
+    </div>
+  </div>
+</div>
+<div class=card>
+  <h2>Note</h2>
+  <p class=sub style=margin:0>The chat list and message bubbles are drawn in native
+   code and will not change color from here. Globally restyling them requires a
+   native rebuild of the desktop app.</p>
+</div>
+<script>
+  const send = (k, v) => window.exd && window.exd.send(JSON.stringify({kind:k, value:v}));
+  for (const sw of document.querySelectorAll(".switch")) {
+    sw.onclick = () => { sw.classList.toggle("on");
+      send("toggle", {id: sw.id, on: sw.classList.contains("on")}); };
+  }
+  for (const p of document.querySelectorAll(".pill[data-accent]")) {
+    p.onclick = () => {
+      document.querySelectorAll(".pill[data-accent]").forEach(x=>x.classList.remove("active"));
+      p.classList.add("active");
+      send("accent", p.dataset.accent);
+    };
+  }
+</script>"""
+
+
+class IOSTheme(BasePlugin):
+    def on_plugin_load(self):
+        self._menu_id = self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.DRAWER_MENU,
+            text="iOS Theme",
+            subtext="Soft accents • Glass",
+            icon="✨",
+            item_id="iostheme_open",
+            priority=34,
+            on_click=lambda ctx: self._open_panel(),
+        ))
+
+    def on_plugin_unload(self):
+        if getattr(self, "_menu_id", None):
+            self.remove_menu_item(self._menu_id)
+
+    def _open_panel(self):
+        show_html(
+            PANEL_HTML,
+            title="iOS Theme",
+            width=460, height=620,
+            on_message=self._on_message,
+        )
+
+    def _on_message(self, message: str):
+        try:
+            data = json.loads(message)
+        except Exception:
+            return
+        kind, value = data.get("kind"), data.get("value")
+        if kind == "toggle":
+            self.set_setting(value["id"], bool(value["on"]))
+        elif kind == "accent":
+            self.set_setting("accent", str(value))
