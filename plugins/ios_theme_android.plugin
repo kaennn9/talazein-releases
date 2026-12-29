@@ -18,10 +18,12 @@ What this plugin cannot do:
     handful of those (we skip them cleanly).
 """
 
-from base_plugin import BasePlugin, MenuItemData, MenuItemType
-from hook_utils  import find_class, get_static_private_field, set_static_private_field
-from ui.settings import Header, Switch, Selector, Text, Divider
-from ui.bulletin import BulletinHelper
+from base_plugin  import BasePlugin, MenuItemData, MenuItemType
+from hook_utils   import find_class, get_static_private_field, set_static_private_field
+from client_utils import get_last_fragment
+from ui.alert     import AlertDialogBuilder
+from ui.settings  import Header, Switch, Selector, Text, Divider
+from ui.bulletin  import BulletinHelper
 
 __id__          = "ios_theme"
 __name__        = "iOS Theme"
@@ -270,9 +272,33 @@ class IOSTheme(BasePlugin):
             icon="✨",
             item_id="iostheme_open",
             priority=34,
-            on_click=lambda ctx: BulletinHelper.show_info(
-                "Change accent under Plugins → iOS Theme → Settings."),
+            on_click=lambda ctx: self._open_picker(),
         ))
+
+    def _open_picker(self):
+        activity = get_last_fragment().getParentActivity()
+        if activity is None:
+            BulletinHelper.show_info("Open from a chat screen.")
+            return
+        names = list(PALETTES.keys())
+        current = self._accent_name()
+        try:
+            marker_idx = names.index(current)
+        except ValueError:
+            marker_idx = 0
+        items = [("● " if i == marker_idx else "○ ") + n for i, n in enumerate(names)]
+        def on_pick(dialog, which):
+            picked = names[int(which)]
+            try: self.set_setting("accent", picked)
+            except Exception: pass
+            self._restore()
+            self._apply(picked)
+            BulletinHelper.show_success("iOS Theme: " + picked)
+        (AlertDialogBuilder(activity)
+            .set_title("iOS Theme — Accent")
+            .set_items(items, on_pick)
+            .set_negative("Close", None)
+            .show())
 
     def on_plugin_unload(self):
         self._restore()
