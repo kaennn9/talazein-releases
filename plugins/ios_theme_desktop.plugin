@@ -1,130 +1,482 @@
 # -*- coding: utf-8 -*-
-"""iOS Theme — iOS-inspired panel and settings surface (Desktop).
+"""iOS Theme — generates a Telegram Desktop theme that repaints the WHOLE UI.
 
-Honest scope: the desktop plugin API styles its own WebView panels and the
-plugin settings sheet. Globally repainting the chat list, message bubbles,
-title bar or navigation is NOT done here — that lives in native C++ (see
-extera_plugins.cpp) and needs a rebuild of the desktop app.
+Talazein Desktop (like upstream Telegram Desktop) supports user themes via
+`.tdesktop-theme` files: a plain-text palette that recolors the chat list,
+message bubbles, title bar, navigation, dialogs and every other surface
+drawn from the color palette. This plugin writes an iOS-flavoured palette
+to disk and lets you apply it in one click.
 
-What this plugin DOES ship:
-  • A frosted-glass "iOS 2027"-style palette panel accessible from the drawer.
-  • iOS-style settings widgets used by the Copy Manager Pro plugin.
-  • Preferences persisted through the plugin settings API.
+No native rebuild. No private APIs. Just the officially supported theme
+format applied through the normal Settings → Chat Themes flow.
 """
 
 import json
+import os
+import platform
+from pathlib import Path
+
 from base_plugin import BasePlugin, MenuItemData, MenuItemType
 from ui.webapp   import show_html
+from ui.bulletin import BulletinHelper
+
 
 __id__          = "ios_theme"
 __name__        = "iOS Theme"
-__description__ = "iOS-inspired panel and settings surface."
+__description__ = "Generate an iOS-style .tdesktop-theme that repaints the whole UI."
 __author__      = "talazein"
-__version__     = "1.0.0"
+__version__     = "2.0.0"
 __icon__        = "✨"
 __desktop__     = True
 __desktop_os__  = "cross-platform"
-__permissions__ = ["ui", "settings"]
+__permissions__ = ["ui", "settings", "fs"]
 
 
-PANEL_HTML = """<!doctype html><meta charset=utf-8>
+# ---------------------------------------------------------------------------
+# iOS palettes — accent → full Telegram Desktop palette file
+# ---------------------------------------------------------------------------
+ACCENTS = {
+    "Blue":   {"accent": "#0a84ff", "tint": "#64d2ff"},
+    "Indigo": {"accent": "#5e5ce6", "tint": "#bf5af2"},
+    "Green":  {"accent": "#30d158", "tint": "#66d4cf"},
+    "Pink":   {"accent": "#ff375f", "tint": "#ff6482"},
+    "Orange": {"accent": "#ff9f0a", "tint": "#ffd60a"},
+    "Red":    {"accent": "#ff453a", "tint": "#ff9f0a"},
+    "Yellow": {"accent": "#ffd60a", "tint": "#ffcc00"},
+}
+
+BASE_DARK = {
+    "windowBg":            "#000000",
+    "windowBgOver":        "#1c1c1e",
+    "windowBgRipple":      "#2c2c2e",
+    "windowBgActive":      None,                  # filled with accent
+    "windowFg":            "#f2f2f7",
+    "windowSubTextFg":     "#aeaeb2",
+    "windowBoldFg":        "#f2f2f7",
+    "windowBoldFgOver":    "#f2f2f7",
+    "windowActiveTextFg":  None,                  # accent
+    "windowShadowFg":      "#00000055",
+    "windowShadowFgFallback": "#1c1c1e",
+
+    "slideFadeOutBg":      "#00000080",
+    "slideFadeOutShadowFg":"#000000",
+
+    "imageBg":             "#000000",
+    "imageBgTransparent":  "#000000",
+
+    "activeButtonBg":          None,              # accent
+    "activeButtonBgOver":      None,              # tint
+    "activeButtonBgRipple":    "#ffffff33",
+    "activeButtonFg":          "#ffffff",
+    "activeButtonFgOver":      "#ffffff",
+    "activeButtonSecondaryFg": "#ffffffcc",
+    "activeButtonSecondaryFgOver": "#ffffffcc",
+    "activeLineFg":            None,              # accent
+    "activeLineFgError":       "#ff453a",
+
+    "lightButtonBg":          "#2c2c2e",
+    "lightButtonBgOver":      "#3a3a3c",
+    "lightButtonBgRipple":    "#ffffff22",
+    "lightButtonFg":          None,               # accent
+    "lightButtonFgOver":      None,               # accent
+    "attentionButtonFg":      "#ff453a",
+    "attentionButtonFgOver":  "#ff6961",
+    "attentionButtonBgOver":  "#3a3a3c",
+    "attentionButtonBgRipple":"#ff453a44",
+
+    "outlineButtonBg":          "#1c1c1e",
+    "outlineButtonBgOver":      "#2c2c2e",
+    "outlineButtonBgRipple":    "#ffffff22",
+    "outlineButtonFg":          None,             # accent
+    "outlineButtonSelectedBg":  None,             # accent
+    "outlineButtonSelectedFg":  "#ffffff",
+    "outlineButtonSelectedBgOver": None,          # tint
+
+    "menuBg":            "#1c1c1e",
+    "menuBgOver":        "#2c2c2e",
+    "menuBgRipple":      "#ffffff22",
+    "menuIconFg":        "#aeaeb2",
+    "menuIconFgOver":    "#f2f2f7",
+    "menuSubmenuArrowFg":"#aeaeb2",
+    "menuFgDisabled":    "#55555a",
+    "menuSeparatorFg":   "#2f2f33",
+
+    "scrollBg":           "#00000000",
+    "scrollBgOver":       "#00000000",
+    "scrollBarBg":        "#ffffff33",
+    "scrollBarBgOver":    "#ffffff55",
+
+    "smallCloseFg":       "#aeaeb2",
+    "smallCloseFgOver":   "#f2f2f7",
+
+    "radialFg":           None,                   # accent
+    "radialBg":           "#00000066",
+
+    "placeholderFg":      "#55555a",
+    "placeholderFgActive":"#6c6c70",
+
+    "inputBorderFg":      None,                   # accent
+
+    "filterInputBorderFg":        None,           # accent
+    "filterInputInactiveBg":      "#1c1c1e",
+
+    "checkboxFg":         "#2c2c2e",
+
+    "sliderBgInactive":   "#2c2c2e",
+    "sliderBgActive":     None,                   # accent
+
+    "tooltipBg":          "#2c2c2e",
+    "tooltipFg":          "#f2f2f7",
+    "tooltipBorderFg":    "#2f2f33",
+
+    "titleShadow":        "#00000000",
+    "titleBg":            "#1c1c1e",
+    "titleButtonBg":      "#1c1c1e",
+    "titleButtonFg":      "#aeaeb2",
+    "titleButtonBgOver":  "#2c2c2e",
+    "titleButtonFgOver":  "#f2f2f7",
+    "titleButtonCloseBg":     "#1c1c1e",
+    "titleButtonCloseFg":     "#aeaeb2",
+    "titleButtonCloseBgOver": "#ff453a",
+    "titleButtonCloseFgOver": "#ffffff",
+    "titleFg":            "#f2f2f7",
+    "titleFgActive":      "#f2f2f7",
+
+    "trayCounterBg":          None,               # accent
+    "trayCounterBgMute":      "#55555a",
+    "trayCounterFg":          "#ffffff",
+    "trayCounterBgMacInvert": "#ffffff",
+    "trayCounterFgMacInvert": "#000000",
+
+    "layerBg":            "#000000cc",
+
+    "cancelIconFg":        "#aeaeb2",
+    "cancelIconFgOver":    "#f2f2f7",
+
+    # Boxes / dialogs
+    "boxBg":              "#1c1c1e",
+    "boxTextFg":          "#f2f2f7",
+    "boxTextFgGood":      "#30d158",
+    "boxTextFgError":     "#ff453a",
+    "boxTitleFg":         "#f2f2f7",
+    "boxSearchBg":        "#1c1c1e",
+    "boxTitleAdditionalFg": "#aeaeb2",
+    "boxTitleCloseFg":    "#aeaeb2",
+    "boxTitleCloseFgOver":"#f2f2f7",
+    "boxDividerBg":       "#000000",
+    "boxDividerFg":       "#aeaeb2",
+
+    "membersAboutLimitFg": "#aeaeb2",
+
+    # Chat list
+    "contactsBg":                "#000000",
+    "contactsBgOver":            "#1c1c1e",
+    "contactsNameFg":            "#f2f2f7",
+    "contactsStatusFg":          "#aeaeb2",
+    "contactsStatusFgOver":      "#aeaeb2",
+    "contactsStatusFgOnline":    None,            # accent
+
+    "searchedBarBg":             "#000000",
+    "searchedBarBorder":         "#2f2f33",
+    "searchedBarFg":             "#aeaeb2",
+
+    "topBarBg":                  "#1c1c1e",
+
+    "emojiPanBg":                "#1c1c1e",
+    "emojiPanCategories":        "#1c1c1e",
+    "emojiPanHeaderFg":          "#aeaeb2",
+    "emojiPanHeaderBg":          "#1c1c1e00",
+    "emojiIconFg":               "#aeaeb2",
+    "emojiIconFgActive":         None,            # accent
+
+    "stickerPanDeleteBg":        "#00000088",
+    "stickerPanDeleteFg":        "#ffffff",
+    "stickerPreviewBg":          "#000000cc",
+
+    "historyTextInFg":           "#f2f2f7",
+    "historyTextInFgSelected":   "#f2f2f7",
+    "historyTextOutFg":          "#ffffff",
+    "historyTextOutFgSelected":  "#ffffff",
+    "historyCaretFg":            None,            # accent
+    "historyLinkInFg":           None,            # accent
+    "historyLinkInFgSelected":   None,            # accent
+    "historyLinkOutFg":          "#ffffff",
+    "historyLinkOutFgSelected":  "#ffffff",
+
+    "historyPeer1NameFg":        None,            # accent
+    "historyPeer2NameFg":        "#30d158",
+    "historyPeer3NameFg":        "#ff9f0a",
+    "historyPeer4NameFg":        "#ff453a",
+    "historyPeer5NameFg":        "#5e5ce6",
+    "historyPeer6NameFg":        "#64d2ff",
+    "historyPeer7NameFg":        "#ff375f",
+    "historyPeer8NameFg":        "#bf5af2",
+
+    "msgInBg":                   "#2c2c2e",
+    "msgInBgSelected":           "#3a3a3c",
+    "msgOutBg":                  None,            # accent
+    "msgOutBgSelected":          None,            # tint
+    "msgSelectOverlay":          "#0a84ff33",
+    "msgStickerOverlay":         "#0a84ff44",
+    "msgInServiceFg":            None,            # accent
+    "msgInServiceFgSelected":    None,            # accent
+    "msgOutServiceFg":           "#ffffff",
+    "msgOutServiceFgSelected":   "#ffffff",
+    "msgInShadow":               "#00000000",
+    "msgInShadowSelected":       "#00000000",
+    "msgOutShadow":              "#00000000",
+    "msgOutShadowSelected":      "#00000000",
+    "msgInDateFg":               "#aeaeb2",
+    "msgInDateFgSelected":       "#aeaeb2",
+    "msgOutDateFg":              "#ffffffcc",
+    "msgOutDateFgSelected":      "#ffffffcc",
+    "msgServiceFg":              "#f2f2f7",
+    "msgServiceBg":              "#1c1c1ecc",
+    "msgServiceBgSelected":      "#2c2c2ecc",
+    "msgInReplyBarColor":        None,            # accent
+    "msgInReplyBarSelColor":     None,            # accent
+    "msgOutReplyBarColor":       "#ffffff",
+    "msgOutReplyBarSelColor":    "#ffffff",
+    "msgImgReplyBarColor":       "#ffffff",
+
+    "msgInMonoFg":               "#f2f2f7",
+    "msgInMonoFgSelected":       "#f2f2f7",
+    "msgOutMonoFg":              "#ffffff",
+    "msgOutMonoFgSelected":      "#ffffff",
+
+    "msgCheckFg":                "#ffffff",
+    "msgCheckFgSelected":        "#ffffff",
+    "msgCheckBg":                None,            # accent
+    "msgCheckBgSelected":        None,            # tint
+
+    # Call buttons / mediaview
+    "callArrowFg":               None,            # accent
+    "callArrowMissedFg":         "#ff453a",
+    "callAnswerBg":              "#30d158",
+    "callAnswerRingingBg":       "#30d15880",
+    "callAnswerBgOuter":         "#30d15844",
+    "callHangupBg":              "#ff453a",
+    "callHangupBgOuter":         "#ff453a44",
+    "callMuteFg":                "#f2f2f7",
+    "callMuteBg":                "#1c1c1e",
+    "callMuteRipple":            "#ffffff22",
+    "callPanelBg":               "#1c1c1e",
+    "callBoxTextFg":             "#f2f2f7",
+    "callPanelCloseFg":          "#aeaeb2",
+    "mediaviewFileBlueCornerFg":None,             # accent
+    "mediaviewFileRedCornerFg": "#ff453a",
+    "mediaviewFileGreenCornerFg":"#30d158",
+    "mediaviewFileYellowCornerFg":"#ffd60a",
+
+    # Side bar & dialog list
+    "dialogsMenuIconFg":         "#aeaeb2",
+    "dialogsMenuIconFgOver":     "#f2f2f7",
+    "dialogsBg":                 "#000000",
+    "dialogsNameFg":             "#f2f2f7",
+    "dialogsChatIconFg":         "#aeaeb2",
+    "dialogsDateFg":             "#aeaeb2",
+    "dialogsTextFg":             "#aeaeb2",
+    "dialogsTextFgService":      "#aeaeb2",
+    "dialogsDraftFg":            "#ff453a",
+    "dialogsVerifiedIconBg":     None,            # accent
+    "dialogsVerifiedIconFg":     "#ffffff",
+    "dialogsSendingIconFg":      "#aeaeb2",
+    "dialogsSentIconFg":         None,            # accent
+    "dialogsUnreadBg":           None,            # accent
+    "dialogsUnreadBgMuted":      "#2c2c2e",
+    "dialogsUnreadFg":           "#ffffff",
+    "dialogsBgOver":             "#1c1c1e",
+    "dialogsNameFgOver":         "#f2f2f7",
+    "dialogsChatIconFgOver":     "#f2f2f7",
+    "dialogsDateFgOver":         "#aeaeb2",
+    "dialogsTextFgOver":         "#aeaeb2",
+    "dialogsTextFgServiceOver":  "#aeaeb2",
+    "dialogsDraftFgOver":        "#ff453a",
+    "dialogsVerifiedIconBgOver": None,            # accent
+    "dialogsVerifiedIconFgOver": "#ffffff",
+    "dialogsSendingIconFgOver":  "#aeaeb2",
+    "dialogsSentIconFgOver":     None,            # accent
+    "dialogsUnreadBgOver":       None,            # accent
+    "dialogsUnreadBgMutedOver":  "#3a3a3c",
+    "dialogsUnreadFgOver":       "#ffffff",
+    "dialogsBgActive":           None,            # accent
+    "dialogsNameFgActive":       "#ffffff",
+    "dialogsChatIconFgActive":   "#ffffff",
+    "dialogsDateFgActive":       "#ffffff",
+    "dialogsTextFgActive":       "#ffffff",
+    "dialogsTextFgServiceActive":"#ffffffcc",
+    "dialogsDraftFgActive":      "#ffffff",
+    "dialogsVerifiedIconBgActive":"#ffffff",
+    "dialogsVerifiedIconFgActive": None,          # accent
+    "dialogsSendingIconFgActive":"#ffffff",
+    "dialogsSentIconFgActive":   "#ffffff",
+    "dialogsUnreadBgActive":     "#ffffff",
+    "dialogsUnreadBgMutedActive":"#ffffff",
+    "dialogsUnreadFgActive":     None,            # accent
+    "dialogsRippleBg":           "#2c2c2e",
+    "dialogsRippleBgActive":     None,            # tint
+    "dialogsForwardBg":          None,            # accent
+    "dialogsForwardFg":          "#ffffff",
+}
+
+
+# Chat default background (solid, matches system bg)
+DEFAULT_WALLPAPER = "#000000"
+
+
+def _render_palette(accent: str, tint: str) -> str:
+    """Emit the final .tdesktop-theme palette as a string."""
+    out_lines = ["// Generated by Talazein iOS Theme plugin",
+                 "// Palette file for Telegram Desktop."]
+    for key, value in BASE_DARK.items():
+        if value is None:
+            value = {
+                "windowBgActive": accent, "windowActiveTextFg": accent,
+                "activeButtonBg": accent, "activeButtonBgOver": tint,
+                "activeLineFg": accent,
+                "lightButtonFg": accent, "lightButtonFgOver": accent,
+                "outlineButtonFg": accent,
+                "outlineButtonSelectedBg": accent,
+                "outlineButtonSelectedBgOver": tint,
+                "radialFg": accent, "inputBorderFg": accent,
+                "filterInputBorderFg": accent,
+                "sliderBgActive": accent,
+                "trayCounterBg": accent,
+                "contactsStatusFgOnline": accent,
+                "emojiIconFgActive": accent,
+                "historyCaretFg": accent,
+                "historyLinkInFg": accent, "historyLinkInFgSelected": accent,
+                "historyPeer1NameFg": accent,
+                "msgOutBg": accent, "msgOutBgSelected": tint,
+                "msgInServiceFg": accent, "msgInServiceFgSelected": accent,
+                "msgInReplyBarColor": accent, "msgInReplyBarSelColor": accent,
+                "msgCheckBg": accent, "msgCheckBgSelected": tint,
+                "callArrowFg": accent,
+                "mediaviewFileBlueCornerFg": accent,
+                "dialogsVerifiedIconBg": accent,
+                "dialogsSentIconFg": accent,
+                "dialogsUnreadBg": accent,
+                "dialogsVerifiedIconBgOver": accent,
+                "dialogsSentIconFgOver": accent,
+                "dialogsUnreadBgOver": accent,
+                "dialogsBgActive": accent,
+                "dialogsVerifiedIconFgActive": accent,
+                "dialogsUnreadFgActive": accent,
+                "dialogsRippleBgActive": tint,
+                "dialogsForwardBg": accent,
+            }.get(key, accent)
+        out_lines.append(f"{key}: {value};")
+    return "\n".join(out_lines) + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Where to write the theme file
+# ---------------------------------------------------------------------------
+def _default_output_dir() -> Path:
+    home = Path.home()
+    system = platform.system().lower()
+    if "windows" in system:
+        base = Path(os.environ.get("APPDATA", str(home))) / "Talazein" / "themes"
+    elif "darwin" in system:
+        base = home / "Library" / "Application Support" / "Talazein" / "themes"
+    else:
+        base = home / ".local" / "share" / "Talazein" / "themes"
+    try:
+        base.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        base = Path.cwd()
+    return base
+
+
+# ---------------------------------------------------------------------------
+# Panel
+# ---------------------------------------------------------------------------
+PANEL_HTML = """<!doctype html>
+<html><head><meta charset=utf-8>
 <style>
   :root{color-scheme:dark light;
-        --accent:#0a84ff;--accent2:#5e5ce6;--ok:#30d158;--warn:#ffd60a;--danger:#ff453a;
-        --card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14)}
-  @media (prefers-color-scheme: light){:root{--card:rgba(255,255,255,.6);--line:rgba(0,0,0,.06)}}
-  html,body{margin:0;height:100%;font:14px -apple-system,SF Pro Text,Segoe UI,system-ui}
-  body{background:transparent;color:inherit;padding:16px}
-  .card{backdrop-filter:blur(24px) saturate(140%);background:var(--card);
-        border:.5px solid var(--line);border-radius:22px;padding:18px;
-        box-shadow:0 10px 30px rgba(0,0,0,.18);margin-bottom:14px}
-  h1{font:600 22px -apple-system,SF Pro Display;margin:0 0 4px;letter-spacing:-.01em}
-  h2{font:600 16px -apple-system,SF Pro Display;margin:14px 0 6px;letter-spacing:-.01em}
-  .sub{opacity:.65;margin:0 0 12px}
-  .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-  .sw{height:44px;border-radius:14px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}
-  .row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;
-       border-bottom:.5px solid var(--line)}
-  .row:last-child{border-bottom:none}
-  .label{font-weight:500}
-  .switch{position:relative;width:46px;height:28px;background:rgba(127,127,127,.3);
-          border-radius:999px;cursor:pointer;transition:background .25s}
-  .switch.on{background:var(--ok)}
-  .knob{position:absolute;top:2px;left:2px;width:24px;height:24px;background:#fff;
-        border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.18);
-        transition:left .25s cubic-bezier(.4,.0,.2,1)}
-  .switch.on .knob{left:20px}
-  .pill{display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(127,127,127,.18);
-        font:500 12px;letter-spacing:.2px;margin:4px 6px 0 0;cursor:pointer;user-select:none}
-  .pill.active{background:var(--accent);color:#fff}
-</style>
-<div class=card>
-  <h1>iOS Theme</h1>
-  <p class=sub>Soft, iOS-inspired surfaces for Talazein Desktop.</p>
-  <h2>Accents</h2>
-  <div class=swatches>
-    <div class=sw style=background:#0a84ff></div>
-    <div class=sw style=background:#5e5ce6></div>
-    <div class=sw style=background:#30d158></div>
-    <div class=sw style=background:#ff9f0a></div>
-    <div class=sw style=background:#ff453a></div>
-    <div class=sw style=background:#bf5af2></div>
-    <div class=sw style=background:#64d2ff></div>
-    <div class=sw style=background:#ffd60a></div>
-  </div>
-</div>
-<div class=card>
-  <h2>Preferences</h2>
-  <div class=row>
-    <span class=label>Frosted-glass panels</span>
-    <div class="switch on" id=sw_glass><div class=knob></div></div>
-  </div>
-  <div class=row>
-    <span class=label>Spring transitions</span>
-    <div class="switch on" id=sw_spring><div class=knob></div></div>
-  </div>
-  <div class=row>
-    <span class=label>Rounded corners (22px)</span>
-    <div class="switch on" id=sw_round><div class=knob></div></div>
-  </div>
-  <div class=row>
-    <span class=label>Accent tone</span>
-    <div>
-      <span class="pill active" data-accent=blue>Blue</span>
-      <span class=pill data-accent=indigo>Indigo</span>
-      <span class=pill data-accent=green>Green</span>
-      <span class=pill data-accent=pink>Pink</span>
+    --bg:#1c1c1e;--card:#2c2c2e;--text:#fff;--muted:#aeaeb2;
+    --line:rgba(255,255,255,.12);--accent:#0a84ff;--ok:#30d158}
+  @media (prefers-color-scheme: light){:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--muted:#6c6c70;--line:rgba(0,0,0,.08)}}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;min-height:100%;font:14px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+  .wrap{padding:16px}
+  .card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  h1{font-size:22px;font-weight:600;margin:0 0 6px;letter-spacing:-.4px}
+  h2{font-size:15px;font-weight:600;margin:16px 0 8px;letter-spacing:-.2px}
+  .sub{color:var(--muted);margin:0 0 12px;font-size:13px;line-height:1.45}
+  .swatches{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:6px 0 14px}
+  .sw{height:40px;border-radius:12px;cursor:pointer;position:relative;
+      box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18);transition:transform .15s}
+  .sw:hover{transform:translateY(-1px)}
+  .sw.active::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .btn{display:inline-block;padding:12px 18px;border-radius:12px;background:var(--accent);
+       color:#fff;font-weight:600;font-size:14px;cursor:pointer;user-select:none;
+       transition:filter .15s,transform .15s;border:none}
+  .btn:hover{filter:brightness(1.1)} .btn:active{transform:scale(.97)}
+  code{background:rgba(127,127,127,.2);padding:2px 7px;border-radius:6px;font:12px ui-monospace,"SF Mono",monospace}
+  ol{padding-left:20px;margin:8px 0;line-height:1.6}
+  ol li{margin:4px 0}
+  .status{margin-top:10px;padding:10px 12px;border-radius:10px;
+          background:rgba(48,209,88,.15);color:#30d158;font-size:13px;display:none}
+  .status.on{display:block}
+</style></head><body>
+<div class="wrap">
+  <div class="card">
+    <h1>iOS Theme</h1>
+    <p class="sub">Generates a Telegram Desktop theme file that repaints the <b>whole UI</b> — chat list, bubbles, title bar, navigation, dialogs. No rebuild required.</p>
+    <h2>Pick an accent</h2>
+    <div class="swatches">
+      <div class="sw active" data-a="Blue"   style="background:#0a84ff"></div>
+      <div class="sw" data-a="Indigo" style="background:#5e5ce6"></div>
+      <div class="sw" data-a="Green"  style="background:#30d158"></div>
+      <div class="sw" data-a="Pink"   style="background:#ff375f"></div>
+      <div class="sw" data-a="Orange" style="background:#ff9f0a"></div>
+      <div class="sw" data-a="Red"    style="background:#ff453a"></div>
+      <div class="sw" data-a="Yellow" style="background:#ffd60a"></div>
     </div>
+    <button class="btn" id="go">Generate &amp; Save Theme</button>
+    <div class="status" id="status"></div>
   </div>
-</div>
-<div class=card>
-  <h2>Note</h2>
-  <p class=sub style=margin:0>The chat list and message bubbles are drawn in native
-   code and will not change color from here. Globally restyling them requires a
-   native rebuild of the desktop app.</p>
+  <div class="card">
+    <h2>How to apply it</h2>
+    <ol>
+      <li>Click <b>Generate &amp; Save Theme</b> above.</li>
+      <li>Open <b>Settings → Chat Settings → Chat Themes</b>.</li>
+      <li>Click <b>Create new theme</b> (or drag the saved <code>.tdesktop-theme</code> file onto the Telegram window).</li>
+      <li>Load the file from your themes folder — the path is shown after generation.</li>
+    </ol>
+    <p class="sub">The theme recolors everything the palette can reach. To go back, pick any default theme in the same Chat Themes page.</p>
+  </div>
 </div>
 <script>
-  const send = (k, v) => window.exd && window.exd.send(JSON.stringify({kind:k, value:v}));
-  for (const sw of document.querySelectorAll(".switch")) {
-    sw.onclick = () => { sw.classList.toggle("on");
-      send("toggle", {id: sw.id, on: sw.classList.contains("on")}); };
-  }
-  for (const p of document.querySelectorAll(".pill[data-accent]")) {
-    p.onclick = () => {
-      document.querySelectorAll(".pill[data-accent]").forEach(x=>x.classList.remove("active"));
-      p.classList.add("active");
-      send("accent", p.dataset.accent);
+  var current="Blue";
+  var sws=document.querySelectorAll(".sw");
+  for(var i=0;i<sws.length;i++)(function(s){
+    s.onclick=function(){
+      for(var j=0;j<sws.length;j++)sws[j].classList.remove("active");
+      s.classList.add("active"); current=s.dataset.a;
     };
-  }
-</script>"""
+  })(sws[i]);
+  document.getElementById("go").onclick=function(){
+    if(window.exd) window.exd.send(JSON.stringify({kind:"generate",accent:current}));
+  };
+  window.exdStatus=function(msg){
+    var el=document.getElementById("status");
+    el.textContent=msg; el.classList.add("on");
+  };
+</script>
+</body></html>
+"""
 
 
 class IOSTheme(BasePlugin):
     def on_plugin_load(self):
+        self._panel = None
         self._menu_id = self.add_menu_item(MenuItemData(
             menu_type=MenuItemType.DRAWER_MENU,
             text="iOS Theme",
-            subtext="Soft accents • Glass",
+            subtext="Full-UI iOS palette",
             icon="✨",
             item_id="iostheme_open",
             priority=34,
@@ -136,11 +488,11 @@ class IOSTheme(BasePlugin):
             self.remove_menu_item(self._menu_id)
 
     def _open_panel(self):
-        show_html(
-            PANEL_HTML,
-            title="iOS Theme",
-            width=460, height=620,
+        self._panel = show_html(
+            PANEL_HTML, title="iOS Theme",
+            width=480, height=560,
             on_message=self._on_message,
+            on_close=lambda: setattr(self, "_panel", None),
         )
 
     def _on_message(self, message: str):
@@ -148,8 +500,27 @@ class IOSTheme(BasePlugin):
             data = json.loads(message)
         except Exception:
             return
-        kind, value = data.get("kind"), data.get("value")
-        if kind == "toggle":
-            self.set_setting(value["id"], bool(value["on"]))
-        elif kind == "accent":
-            self.set_setting("accent", str(value))
+        if data.get("kind") != "generate":
+            return
+        accent_name = str(data.get("accent", "Blue"))
+        pal = ACCENTS.get(accent_name, ACCENTS["Blue"])
+        body = _render_palette(pal["accent"], pal["tint"])
+        out_dir = _default_output_dir()
+        path = out_dir / f"iOS-{accent_name}.tdesktop-theme"
+        try:
+            path.write_text(body, encoding="utf-8")
+            self._set_setting_safe("last_accent", accent_name)
+            self._set_setting_safe("last_path", str(path))
+            if self._panel:
+                try:
+                    self._panel.eval("window.exdStatus(%s)" % json.dumps(
+                        f"Saved to: {path}"))
+                except Exception:
+                    pass
+            BulletinHelper.show_success(f"iOS-{accent_name} theme saved to {path}")
+        except Exception as e:
+            BulletinHelper.show_info(f"Failed to write theme: {e}")
+
+    def _set_setting_safe(self, key, value):
+        try: self.set_setting(key, value)
+        except Exception: pass

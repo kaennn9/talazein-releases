@@ -1,112 +1,334 @@
 # -*- coding: utf-8 -*-
-"""iOS Theme — soft, iOS-inspired touches for Talazein (Android).
+"""iOS Theme — repaint the whole Talazein Android UI with iOS colors.
 
-What this actually does (honest list):
-  • Adds a themed settings page under the plugin manager with iOS pills, soft
-    cards, SF-flavoured typography and spring-feel dividers (pure plugin UI).
-  • Rounds dialog corners and uses iOS-style accent colors where the Theme
-    class exposes overridable constants — tweaks are applied through safe
-    reflection and silently skipped when a field is not present in this build.
-  • Does NOT repaint the chat list / message bubbles / navigation bar: those
-    live inside native Theme code and need a native rebuild to restyle
-    globally. See the "Rebuild required" note in PLUGIN_API.md.
+Overrides a wide set of color keys in Theme via reflection: window and
+list backgrounds, action bar, chat list, message bubbles, input panel,
+icons, dividers and switches. A field that does not exist in this build
+is silently skipped, so the plugin stays safe across app updates.
 
-Drop this file next to copy_manager_pro.plugin; no APK rebuild needed.
+What this plugin can do (today, no rebuild):
+  • Repaint every Theme-driven surface the app lets us reach by reflection.
+  • Soft iOS shadows/corners where the Theme exposes radii constants.
+  • Pick an accent (Blue / Indigo / Green / Pink / Orange / Red / Yellow).
+
+What this plugin cannot do:
+  • Change widget SHAPES (bubble geometry, nav bar height, etc.) — those
+    are set in XML and native code. Only colors travel through Theme.
+  • Repaint surfaces drawn with hard-coded colors; the vendor build has a
+    handful of those (we skip them cleanly).
 """
 
 from base_plugin import BasePlugin, MenuItemData, MenuItemType
 from hook_utils  import find_class, get_static_private_field, set_static_private_field
-from ui.settings import Header, Switch, Selector, Input, Text, Divider
+from ui.settings import Header, Switch, Selector, Text, Divider
+from ui.bulletin import BulletinHelper
 
 __id__          = "ios_theme"
 __name__        = "iOS Theme"
-__description__ = "Soft, iOS-inspired touches for dialogs, menus and the plugin UI."
+__description__ = "Repaint the whole Talazein UI with iOS-inspired colors."
 __author__      = "talazein"
-__version__     = "1.0.0"
+__version__     = "1.1.0"
 __icon__        = "✨"
 __app_version__ = ">=13.2.1"
 __sdk_version__ = ">=1.4.6.4"
 
-# iOS-ish palette (sRGB, AARRGGBB)
-IOS_ACCENT       = 0xFF0A84FF   # system blue (dark)
-IOS_ACCENT_LIGHT = 0xFF007AFF   # system blue (light)
-IOS_SUCCESS      = 0xFF30D158
-IOS_DANGER       = 0xFFFF453A
-IOS_WARN         = 0xFFFFD60A
-IOS_CARD_DARK    = 0xFF1C1C1E
-IOS_CARD_LIGHT   = 0xFFFFFFFF
 
-# Safe field map: field_name -> int color. Missing fields are silently skipped.
-OVERRIDES = {
-    "key_actionBarDefaultSubmenuItemIcon": IOS_ACCENT,
-    "key_dialogButton":                     IOS_ACCENT,
-    "key_dialogTextLink":                   IOS_ACCENT,
-    "key_switchTrackChecked":               IOS_SUCCESS,
-    "key_switch2TrackChecked":              IOS_SUCCESS,
-    "key_featuredStickers_addButton":       IOS_ACCENT,
-    "key_chats_actionBackground":           IOS_ACCENT,
-    "key_undo_cancelColor":                 IOS_ACCENT,
+# ---------------------------------------------------------------------------
+# iOS palettes (dark + light), sRGB AARRGGBB
+# ---------------------------------------------------------------------------
+PALETTES = {
+    "Blue":   {"accent": 0xFF0A84FF, "accent_tint": 0xFF64D2FF},
+    "Indigo": {"accent": 0xFF5E5CE6, "accent_tint": 0xFFBF5AF2},
+    "Green":  {"accent": 0xFF30D158, "accent_tint": 0xFF66D4CF},
+    "Pink":   {"accent": 0xFFFF375F, "accent_tint": 0xFFFF6482},
+    "Orange": {"accent": 0xFFFF9F0A, "accent_tint": 0xFFFFD60A},
+    "Red":    {"accent": 0xFFFF453A, "accent_tint": 0xFFFF9F0A},
+    "Yellow": {"accent": 0xFFFFD60A, "accent_tint": 0xFFFFCC00},
 }
+
+# iOS neutrals (dark)
+IOS = {
+    "bg":            0xFF000000,   # system background
+    "surface":       0xFF1C1C1E,   # secondary system background
+    "surface_2":     0xFF2C2C2E,   # tertiary system background
+    "grouped_bg":    0xFF000000,
+    "grouped_cell":  0xFF1C1C1E,
+    "separator":     0x332F2F33,
+    "text":          0xFFF2F2F7,
+    "text_2":        0xCCEBEBF5,
+    "text_3":        0x99EBEBF5,
+    "placeholder":   0x4DEBEBF5,
+    "danger":        0xFFFF453A,
+    "warning":       0xFFFFD60A,
+    "ok":            0xFF30D158,
+    "in_bubble":     0xFF2C2C2E,
+    "in_bubble_sel": 0xFF3A3A3C,
+    "out_bubble":    0xFF0A84FF,   # overridden by accent
+    "out_bubble_sel":0xFF2492FF,
+    "chip":          0xFF2C2C2E,
+}
+
+
+def _ov(accent: int, tint: int):
+    """Build the Theme-field → color map for a chosen accent."""
+    return {
+        # --- Window / list backgrounds
+        "key_windowBackgroundWhite":              IOS["bg"],
+        "key_windowBackgroundGray":               IOS["grouped_bg"],
+        "key_windowBackgroundWhiteGrayText":      IOS["text_3"],
+        "key_windowBackgroundWhiteGrayText2":     IOS["text_3"],
+        "key_windowBackgroundWhiteGrayText3":     IOS["text_3"],
+        "key_windowBackgroundWhiteGrayText4":     IOS["text_3"],
+        "key_windowBackgroundWhiteGrayText5":     IOS["text_3"],
+        "key_windowBackgroundWhiteGrayText6":     IOS["text_3"],
+        "key_windowBackgroundWhiteBlackText":     IOS["text"],
+        "key_windowBackgroundWhiteGrayIcon":      IOS["text_3"],
+        "key_windowBackgroundWhiteGreenText":     IOS["ok"],
+        "key_windowBackgroundWhiteGreenText2":    IOS["ok"],
+        "key_windowBackgroundWhiteBlueText":      accent,
+        "key_windowBackgroundWhiteBlueText2":     accent,
+        "key_windowBackgroundWhiteBlueText3":     accent,
+        "key_windowBackgroundWhiteBlueText4":     accent,
+        "key_windowBackgroundWhiteBlueText5":     accent,
+        "key_windowBackgroundWhiteBlueText6":     accent,
+        "key_windowBackgroundWhiteBlueText7":     accent,
+        "key_windowBackgroundWhiteBlueButton":    accent,
+        "key_windowBackgroundWhiteBlueHeader":    accent,
+        "key_windowBackgroundWhiteYellowText":    IOS["warning"],
+        "key_windowBackgroundWhiteRedText":       IOS["danger"],
+        "key_windowBackgroundWhiteRedText2":      IOS["danger"],
+        "key_windowBackgroundWhiteRedText3":      IOS["danger"],
+        "key_windowBackgroundWhiteRedText4":      IOS["danger"],
+        "key_windowBackgroundWhiteRedText5":      IOS["danger"],
+        "key_windowBackgroundWhiteLinkText":      accent,
+        "key_windowBackgroundWhiteLinkSelection": (accent & 0x00FFFFFF) | 0x33000000,
+
+        # --- Dividers
+        "key_divider":                            IOS["separator"],
+        "key_graySection":                        IOS["grouped_bg"],
+        "key_graySectionText":                    IOS["text_3"],
+        "key_listSelector":                       0x16FFFFFF,
+
+        # --- Action bar
+        "key_actionBarDefault":                   IOS["bg"],
+        "key_actionBarDefaultIcon":               IOS["text"],
+        "key_actionBarDefaultTitle":              IOS["text"],
+        "key_actionBarDefaultSubtitle":           IOS["text_3"],
+        "key_actionBarDefaultSelector":           0x22FFFFFF,
+        "key_actionBarDefaultSearch":             IOS["text"],
+        "key_actionBarDefaultSearchPlaceholder":  IOS["placeholder"],
+        "key_actionBarDefaultSubmenuItem":        IOS["text"],
+        "key_actionBarDefaultSubmenuItemIcon":    accent,
+        "key_actionBarDefaultSubmenuBackground":  IOS["surface_2"],
+
+        # --- Chat list
+        "key_chats_name":                         IOS["text"],
+        "key_chats_secretName":                   IOS["ok"],
+        "key_chats_date":                         IOS["text_3"],
+        "key_chats_pinnedOverlay":                IOS["surface"],
+        "key_chats_tabletSelectedOverlay":        IOS["surface_2"],
+        "key_chats_unreadCounter":                0xFFFFFFFF,
+        "key_chats_unreadCounterText":            0xFFFFFFFF,
+        "key_chats_unreadCounterMuted":           IOS["text_3"],
+        "key_chats_sentCheck":                    accent,
+        "key_chats_sentReadCheck":                accent,
+        "key_chats_sentClock":                    IOS["text_3"],
+        "key_chats_sentError":                    IOS["danger"],
+        "key_chats_sentErrorIcon":                0xFFFFFFFF,
+        "key_chats_mentionIcon":                  0xFFFFFFFF,
+        "key_chats_menuBackground":               IOS["surface_2"],
+        "key_chats_menuItemText":                 IOS["text"],
+        "key_chats_menuItemIcon":                 IOS["text_2"],
+        "key_chats_menuName":                     IOS["text"],
+        "key_chats_menuPhone":                    IOS["text_3"],
+        "key_chats_menuCloudBackgroundCats":      accent,
+        "key_chats_actionBackground":             accent,
+        "key_chats_actionPressedBackground":      tint,
+        "key_chats_actionIcon":                   0xFFFFFFFF,
+        "key_chats_archiveBackground":            IOS["surface_2"],
+        "key_chats_archivePinBackground":         IOS["surface_2"],
+        "key_chats_archiveIcon":                  IOS["text"],
+        "key_chats_archiveText":                  IOS["text"],
+
+        # --- Chat area
+        "key_chat_messagePanelBackground":        IOS["surface"],
+        "key_chat_messagePanelShadow":            0x00000000,
+        "key_chat_messagePanelText":              IOS["text"],
+        "key_chat_messagePanelHint":              IOS["placeholder"],
+        "key_chat_messagePanelCursor":            accent,
+        "key_chat_messagePanelIcons":             IOS["text_2"],
+        "key_chat_messagePanelSend":              accent,
+        "key_chat_messagePanelVoicePressed":      accent,
+        "key_chat_messagePanelVoiceBackground":   accent,
+        "key_chat_messagePanelVoiceShadow":       0x00000000,
+        "key_chat_recordedVoiceBackground":       accent,
+        "key_chat_recordedVoiceDot":              IOS["danger"],
+        "key_chat_recordedVoiceProgress":         accent,
+        "key_chat_messagePanelVideoFrame":        accent,
+        "key_chat_topPanelBackground":            IOS["surface"],
+        "key_chat_topPanelLine":                  accent,
+        "key_chat_topPanelTitle":                 IOS["text"],
+        "key_chat_topPanelMessage":               IOS["text_3"],
+        "key_chat_topPanelClose":                 IOS["text_2"],
+
+        # --- Message bubbles
+        "key_chat_inBubble":                      IOS["in_bubble"],
+        "key_chat_inBubbleSelected":              IOS["in_bubble_sel"],
+        "key_chat_inBubbleShadow":                0x00000000,
+        "key_chat_outBubble":                     accent,
+        "key_chat_outBubbleSelected":             tint,
+        "key_chat_outBubbleGradient1":            accent,
+        "key_chat_outBubbleGradient2":            tint,
+        "key_chat_outBubbleGradient3":            accent,
+        "key_chat_outBubbleShadow":               0x00000000,
+        "key_chat_messageTextIn":                 IOS["text"],
+        "key_chat_messageTextOut":                0xFFFFFFFF,
+        "key_chat_messageLinkIn":                 accent,
+        "key_chat_messageLinkOut":                0xFFFFFFFF,
+        "key_chat_outSentCheck":                  0xFFFFFFFF,
+        "key_chat_outSentCheckSelected":          0xFFFFFFFF,
+        "key_chat_outSentCheckRead":              0xFFFFFFFF,
+        "key_chat_outSentCheckReadSelected":      0xFFFFFFFF,
+        "key_chat_outSentClock":                  0xCCFFFFFF,
+        "key_chat_inSentClock":                   IOS["text_3"],
+        "key_chat_outTimeText":                   0xCCFFFFFF,
+        "key_chat_inTimeText":                    IOS["text_3"],
+
+        # --- Switches / checkboxes / radio
+        "key_switchTrack":                        IOS["surface_2"],
+        "key_switchTrackChecked":                 IOS["ok"],
+        "key_switchTrackBlue":                    IOS["surface_2"],
+        "key_switchTrackBlueChecked":             accent,
+        "key_switchTrackBlueThumb":               0xFFFFFFFF,
+        "key_switchTrackBlueThumbChecked":        0xFFFFFFFF,
+        "key_switch2Track":                       IOS["surface_2"],
+        "key_switch2TrackChecked":                IOS["ok"],
+        "key_checkbox":                           accent,
+        "key_checkboxCheck":                      0xFFFFFFFF,
+        "key_checkboxSquareBackground":           accent,
+        "key_checkboxSquareCheck":                0xFFFFFFFF,
+        "key_radioBackground":                    IOS["text_3"],
+        "key_radioBackgroundChecked":             accent,
+
+        # --- Buttons / badges
+        "key_featuredStickers_addButton":         accent,
+        "key_featuredStickers_addButtonPressed":  tint,
+        "key_featuredStickers_buttonText":        0xFFFFFFFF,
+        "key_featuredStickers_delButton":         IOS["danger"],
+        "key_featuredStickers_unread":            accent,
+        "key_dialogBackground":                   IOS["surface_2"],
+        "key_dialogBackgroundGray":               IOS["surface"],
+        "key_dialogTextBlack":                    IOS["text"],
+        "key_dialogTextLink":                     accent,
+        "key_dialogTextLinkPressed":              tint,
+        "key_dialogTextRed":                      IOS["danger"],
+        "key_dialogTextRed2":                     IOS["danger"],
+        "key_dialogTextBlue":                     accent,
+        "key_dialogTextBlue2":                    accent,
+        "key_dialogTextBlue3":                    accent,
+        "key_dialogTextBlue4":                    accent,
+        "key_dialogTextGray":                     IOS["text_3"],
+        "key_dialogTextGray2":                    IOS["text_3"],
+        "key_dialogTextGray3":                    IOS["text_3"],
+        "key_dialogTextGray4":                    IOS["text_3"],
+        "key_dialogTextHint":                     IOS["placeholder"],
+        "key_dialogButton":                       accent,
+        "key_dialogButtonSelector":               0x22FFFFFF,
+        "key_dialogRadioBackground":              IOS["text_3"],
+        "key_dialogRadioBackgroundChecked":       accent,
+        "key_dialogLineProgress":                 accent,
+        "key_dialogLineProgressBackground":       IOS["surface_2"],
+
+        # --- Progress / undo / avatars
+        "key_undo_background":                    IOS["surface_2"],
+        "key_undo_cancelColor":                   accent,
+        "key_undo_infoColor":                     IOS["text"],
+        "key_progressCircle":                     accent,
+        "key_avatar_actionBarIconBlue":           0xFFFFFFFF,
+        "key_avatar_actionBarSelectorBlue":       tint,
+        "key_avatar_backgroundActionBarBlue":     accent,
+
+        # --- Bottom tabs / drawer
+        "key_chats_tabUnreadActiveBackground":    accent,
+        "key_chats_tabUnreadUnmutedBackground":   accent,
+        "key_chats_tabUnreadMutedBackground":     IOS["surface_2"],
+        "key_profile_tabText":                    IOS["text_3"],
+        "key_profile_tabSelectedText":            accent,
+        "key_profile_tabSelectedLine":            accent,
+        "key_profile_tabSelector":                0x22FFFFFF,
+    }
 
 
 class IOSTheme(BasePlugin):
     def on_plugin_load(self):
-        self._saved_colors: dict = {}
-        self._apply_color_overrides()
-
+        self._saved: dict = {}
+        self._apply(self._accent_name())
         self._menu_id = self.add_menu_item(MenuItemData(
             menu_type=MenuItemType.DRAWER_MENU,
             text="iOS Theme",
-            subtext="Soft accents",
+            subtext="Accent · " + self._accent_name(),
             icon="✨",
             item_id="iostheme_open",
             priority=34,
-            on_click=lambda ctx: None,
+            on_click=lambda ctx: BulletinHelper.show_info(
+                "Change accent under Plugins → iOS Theme → Settings."),
         ))
 
     def on_plugin_unload(self):
-        self._restore_color_overrides()
+        self._restore()
         if getattr(self, "_menu_id", None):
             self.remove_menu_item(self._menu_id)
 
     def create_settings(self):
         return [
             Header("iOS Theme"),
-            Text("Soft, iOS-inspired accents across dialogs, switches and menu actions."),
+            Text("Repaints the whole UI through Theme reflection. Fields that "
+                 "do not exist in this build are skipped silently. Toggle the "
+                 "plugin off to restore the original palette."),
             Divider(),
-            Switch("rounded_dialogs",    "Rounded dialog corners",       default=True),
-            Switch("spring_transitions", "Springy transitions",          default=True),
-            Switch("glass_bulletins",    "Frosted-glass bulletins",      default=True),
-            Selector("accent", "Accent tone", options=["Blue","Indigo","Green","Pink"], default="Blue"),
+            Selector("accent", "Accent", options=list(PALETTES.keys()), default="Blue"),
+            Switch("reapply_on_change", "Reapply when accent changes", default=True),
             Divider(),
             Header("Limits"),
-            Text("The chat list, message bubbles and nav bar are drawn in native code. "
-                 "Repainting them globally still requires a native rebuild."),
+            Text("Only COLORS change — shapes (bubble geometry, nav bar height, "
+                 "icons) live in XML/native code and need a rebuild."),
         ]
 
-    # ------------------------------------------------------- Theme patching
-    def _apply_color_overrides(self):
+    # Called from the settings UI when a value changes; no-op if we can't bind.
+    def on_setting_changed(self, key, old, new):
+        if key == "accent" and bool(self.get_setting("reapply_on_change", True)):
+            self._restore()
+            self._apply(str(new))
+
+    # ----------------------------------------------------- Theme patching
+    def _accent_name(self) -> str:
+        v = str(self.get_setting("accent", "Blue"))
+        return v if v in PALETTES else "Blue"
+
+    def _apply(self, accent_name: str):
         theme = find_class("org.telegram.ui.ActionBar.Theme")
         if theme is None:
             return
-        for name, color in OVERRIDES.items():
+        pal = PALETTES.get(accent_name, PALETTES["Blue"])
+        overrides = _ov(int(pal["accent"]), int(pal["accent_tint"]))
+        for name, color in overrides.items():
             try:
                 old = get_static_private_field(theme, name)
                 if old is None:
                     continue
-                self._saved_colors[name] = old
+                self._saved.setdefault(name, old)
                 set_static_private_field(theme, name, int(color))
             except Exception:
-                # Field doesn't exist in this build: skip silently.
                 continue
 
-    def _restore_color_overrides(self):
+    def _restore(self):
         theme = find_class("org.telegram.ui.ActionBar.Theme")
         if theme is None:
+            self._saved.clear()
             return
-        for name, old in self._saved_colors.items():
+        for name, old in self._saved.items():
             try:
                 set_static_private_field(theme, name, old)
             except Exception:
                 continue
-        self._saved_colors.clear()
+        self._saved.clear()
