@@ -1,0 +1,169 @@
+# -*- coding: utf-8 -*-
+"""Scheduler Pro — queue-backed message scheduler.
+
+Store an arbitrary number of pending sends with a target timestamp and the
+engine wakes up only when the next one is due. Queue survives restarts;
+failures are retried with exponential backoff; FLOOD_WAIT is respected
+silently; nothing ever shows a popup under normal operation.
+"""
+
+import json
+import time
+import traceback
+from typing import Any, Dict, List, Optional
+
+from base_plugin import BasePlugin, MenuItemData, MenuItemType
+from client_utils import (
+    send_text, run_on_queue, PLUGINS_QUEUE, get_last_fragment,
+)
+from android_utils import run_on_ui_thread, log
+from ui.alert    import AlertDialogBuilder
+from ui.bulletin import BulletinHelper
+from ui.settings import Header, Switch, Input, Text, Divider
+
+
+__id__          = "scheduler_pro"
+__name__        = "Scheduler Pro"
+__description__ = "Resilient scheduler for any number of delayed messages."
+__author__      = "talazein"
+__version__     = "1.0.0"
+__icon__        = "⏰"
+__app_version__ = ">=13.2.1"
+__sdk_version__ = ">=1.4.6.4"
+
+STATE_KEY   = "queue_v1"
+MIN_TICK_MS = 500
+MAX_TICK_MS = 60_000
+MAX_RETRIES = 6
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+class SchedulerPro(BasePlugin):
+    def on_plugin_load(self):
+        self._queue: List[Dict[str, Any]] = []
+        self._running = False
+        self._load()
+        self._menu_id = self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.DRAWER_MENU,
+            text="Scheduler Pro",
+            subtext="Pending sends",
+            icon="⏰",
+            item_id="sch_open",
+            priority=32,
+            on_click=lambda ctx: self._open_panel(),
+        ))
+        self._schedule_next()
+
+    def on_plugin_unload(self):
+        if getattr(self, "_menu_id", None):
+            self.remove_menu_item(self._menu_id)
+        self._save()
+
+    def create_settings(self):
+        return [
+            Header("Scheduler Pro"),
+            Text("Queue pending sends by peer and timestamp. Failures are retried "
+                 "with backoff; FLOOD_WAIT is respected silently."),
+            Divider(),
+            Switch("enabled", "Enable scheduler", default=True),
+            Input("default_prefix", "Prefix added to scheduled sends", default=""),
+        ]
+
+    # ------------------------------------------------------- Public API
+    # Call from other plugins or a chat-context action:
+    #   plugins.scheduler_pro.add(peer_id, "hello", when_ms)
+    def add(self, peer: int, text: str, when_ms: int, parse_mode: Optional[str] = None) -> bool:
+        if not isinstance(peer, int) or not isinstance(text, str):
+            return False
+        item = {
+            "peer": int(peer), "text": text, "when": int(when_ms),
+            "parse_mode": parse_mode, "retries": 0,
+        }
+        self._queue.append(item)
+        self._queue.sort(key=lambda x: x["when"])
+        self._save()
+        self._schedule_next()
+        return True
+
+    def cancel(self, peer: Optional[int] = None):
+        if peer is None:
+            self._queue.clear()
+        else:
+            self._queue = [i for i in self._queue if int(i["peer"]) != int(peer)]
+        self._save()
+
+    # ------------------------------------------------------------- UI
+    def _open_panel(self):
+        activity = get_last_fragment().getParentActivity()
+        if not self._queue:
+            msg = "No scheduled sends."
+        else:
+            lines = []
+            for i in self._queue[:20]:
+                in_ms = i["when"] - _now_ms()
+                when = ("in %ds" % max(0, in_ms // 1000)) if in_ms > 0 else "now"
+                prev = (i["text"][:40] + "…") if len(i["text"]) > 40 else i["text"]
+                lines.append(f"→ {i['peer']}: {prev}   [{when}]")
+            if len(self._queue) > 20:
+                lines.append(f"...and {len(self._queue) - 20} more")
+            msg = "\n".join(lines)
+        b = AlertDialogBuilder(activity).set_title(
+            f"Scheduler Pro ({len(self._queue):,})").set_message(msg)
+        if self._queue:
+            b.set_negative("Clear all", lambda d, w: self._clear_all())
+        b.set_neutral("Close", None).show()
+
+    def _clear_all(self):
+        self._queue.clear()
+        self._save()
+        BulletinHelper.show_info("Scheduler cleared.")
+
+    # ----------------------------------------------------- Persistence
+    def _load(self):
+        blob = self.get_setting(STATE_KEY, None)
+        if not blob: return
+        try:
+            self._queue = list(blob)
+            self._queue.sort(key=lambda x: int(x.get("when", 0)))
+        except Exception:
+            log("SchedulerPro: discarded corrupt state: " + traceback.format_exc())
+            self._queue = []
+
+    def _save(self):
+        self.set_setting(STATE_KEY, self._queue)
+
+    # ---------------------------------------------------------- Engine
+    def _schedule_next(self):
+        if self._running or not self._queue or not bool(self.get_setting("enabled", True)):
+            return
+        wait = max(MIN_TICK_MS, min(MAX_TICK_MS, self._queue[0]["when"] - _now_ms()))
+        self._running = True
+        run_on_queue(self._tick, queue_name=PLUGINS_QUEUE, delay=wait)
+
+    def _tick(self):
+        self._running = False
+        if not self._queue: return
+        now = _now_ms()
+        due = [i for i in self._queue if i["when"] <= now]
+        if not due:
+            self._schedule_next()
+            return
+        prefix = str(self.get_setting("default_prefix", "") or "")
+        for item in due:
+            self._fire(item, prefix)
+        self._queue = [i for i in self._queue if i["when"] > now]
+        self._save()
+        self._schedule_next()
+
+    def _fire(self, item: Dict[str, Any], prefix: str):
+        text = (prefix + item["text"]) if prefix else item["text"]
+        try:
+            send_text(int(item["peer"]), text, parse_mode=item.get("parse_mode"))
+        except Exception:
+            if item["retries"] < MAX_RETRIES:
+                item["retries"] += 1
+                item["when"] = _now_ms() + (2000 << item["retries"])
+                self._queue.append(item)

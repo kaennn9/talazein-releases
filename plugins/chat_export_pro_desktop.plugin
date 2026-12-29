@@ -1,0 +1,171 @@
+# -*- coding: utf-8 -*-
+"""Chat Export Pro — resumable chat exporter (Desktop)."""
+
+import json
+import os
+import time
+import traceback
+from typing import Any, Dict, Optional
+
+from base_plugin  import BasePlugin, MenuItemData, MenuItemType
+from client_utils import (
+    send_request, run_on_queue, get_messages_controller, get_user_config,
+    PLUGINS_QUEUE,
+)
+from ui.bulletin import BulletinHelper
+from ui.settings import Header, Switch, Input, Text, Divider
+
+
+__id__          = "chat_export_pro"
+__name__        = "Chat Export Pro"
+__description__ = "Resumable JSONL export of chat history."
+__author__      = "talazein"
+__version__     = "1.0.0"
+__icon__        = "📦"
+__desktop__     = True
+__desktop_os__  = "cross-platform"
+__permissions__ = ["ui", "settings", "fs"]
+
+BATCH            = 100
+MIN_GAP_MS       = 900
+FLOOD_CUSHION_MS = 2000
+STATE_KEY        = "job_v1"
+
+
+def _now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+class ChatExportPro(BasePlugin):
+    def on_plugin_load(self):
+        self._job: Optional[Dict[str, Any]] = self.get_setting(STATE_KEY, None) or None
+        self._running = False
+        self._cancel = False
+        self._menu_id = self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.DRAWER_MENU,
+            text="Chat Export Pro",
+            subtext="JSONL archive",
+            icon="📦",
+            item_id="cxp_open",
+            priority=31,
+            on_click=lambda ctx: BulletinHelper.show_info(
+                "Call plugins.chat_export_pro.export(peer_id) from the console."),
+        ))
+        if self._job and not self._job.get("done") and not self._job.get("paused"):
+            self._schedule(500)
+
+    def on_plugin_unload(self):
+        self._cancel = True
+        if getattr(self, "_menu_id", None):
+            self.remove_menu_item(self._menu_id)
+        self._save()
+
+    def create_settings(self):
+        return [
+            Header("Chat Export Pro"),
+            Text("Exports a chat to a JSONL file in the plugin's files dir. "
+                 "Resumable; FLOOD_WAIT handled silently."),
+            Divider(),
+            Switch("include_service", "Include service messages", default=False),
+            Input("output_name", "Output file name (no path)", default="export.jsonl"),
+        ]
+
+    # Public API
+    def export(self, peer_id: int) -> bool:
+        if self._job and not self._job.get("done"):
+            return False
+        self._job = {
+            "peer": int(peer_id), "offset_id": 0, "count": 0,
+            "done": False, "paused": False,
+            "path": self._output_path(), "started_at": _now_ms(),
+        }
+        try: open(self._job["path"], "wb").close()
+        except Exception: pass
+        self._save(); self._schedule(200); return True
+
+    # Persistence & paths
+    def _save(self):
+        self.set_setting(STATE_KEY, self._job)
+
+    def _output_path(self) -> str:
+        name = str(self.get_setting("output_name", "export.jsonl") or "export.jsonl")
+        base = self.get_files_dir() if hasattr(self, "get_files_dir") else os.getcwd()
+        return os.path.join(base, name)
+
+    # Engine
+    def _schedule(self, delay_ms: int):
+        if self._running or not self._job: return
+        if self._job.get("done") or self._job.get("paused"): return
+        self._running = True
+        run_on_queue(self._tick, queue_name=PLUGINS_QUEUE, delay=delay_ms)
+
+    def _tick(self):
+        self._running = False
+        if self._cancel or not self._job: return
+        if self._job.get("done") or self._job.get("paused"): return
+        self._fetch()
+
+    def _fetch(self):
+        from org.telegram.tgnet import TLRPC
+        account = get_user_config().getCurrentAccount()
+        req = TLRPC.TL_messages_getHistory()
+        req.peer      = get_messages_controller(account).getInputPeer(int(self._job["peer"]))
+        req.offset_id = int(self._job.get("offset_id", 0))
+        req.limit     = BATCH
+
+        def on_resp(response, error):
+            if self._cancel or not self._job: return
+            if error is not None:
+                wait = self._backoff_ms(error)
+                if wait is not None:
+                    self._schedule(wait + FLOOD_CUSHION_MS); return
+                self.log("ChatExport error: " + str(error))
+                self._job["paused"] = True; self._save(); return
+            msgs = getattr(response, "messages", None) or []
+            if not msgs:
+                self._job["done"] = True; self._save()
+                BulletinHelper.show_success(
+                    f"Export done: {self._job['count']:,} messages")
+                return
+            self._write_batch(msgs)
+            self._job["offset_id"] = int(getattr(msgs[-1], "id", 0))
+            self._job["count"]    += len(msgs)
+            self._save()
+            self._schedule(MIN_GAP_MS)
+
+        send_request(req, on_resp, account=account)
+
+    def _write_batch(self, messages):
+        include_service = bool(self.get_setting("include_service", False))
+        try:
+            with open(self._job["path"], "ab") as f:
+                for m in messages:
+                    if not include_service and getattr(m, "action", None) is not None:
+                        continue
+                    f.write(json.dumps(_serialize(m), ensure_ascii=False).encode("utf-8"))
+                    f.write(b"\n")
+        except Exception:
+            self.log("ChatExport write failed: " + traceback.format_exc())
+
+    @staticmethod
+    def _backoff_ms(error) -> Optional[int]:
+        try:
+            if getattr(error, "code", 0) == 420 and "FLOOD_WAIT_" in str(error.text):
+                return max(1000, int(str(error.text).split("FLOOD_WAIT_")[1]) * 1000)
+            if getattr(error, "code", 0) == -500:
+                return 3000
+        except Exception: pass
+        return None
+
+
+def _serialize(m) -> Dict[str, Any]:
+    out = {
+        "id":   int(getattr(m, "id", 0)),
+        "date": int(getattr(m, "date", 0)),
+        "from": int(getattr(getattr(m, "from_id", None), "user_id", 0) or 0),
+        "text": str(getattr(m, "message", "") or ""),
+    }
+    media = getattr(m, "media", None)
+    if media is not None:
+        out["media_type"] = type(media).__name__
+    return out

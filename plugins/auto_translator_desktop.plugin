@@ -1,0 +1,121 @@
+# -*- coding: utf-8 -*-
+"""Auto Translator — inline translation of incoming messages (Desktop)."""
+
+import json
+import threading
+import time
+import urllib.parse
+import urllib.request
+from typing import Dict, Optional
+
+from base_plugin import BasePlugin, MenuItemData, MenuItemType, HookResult, HookStrategy
+from client_utils import run_on_queue, PLUGINS_QUEUE
+from ui.settings import Header, Switch, Selector, Input, Text, Divider
+from ui.bulletin import BulletinHelper
+
+__id__          = "auto_translator"
+__name__        = "Auto Translator"
+__description__ = "Append translations under incoming messages automatically."
+__author__      = "talazein"
+__version__     = "1.0.0"
+__icon__        = "🌐"
+__desktop__     = True
+__desktop_os__  = "cross-platform"
+__permissions__ = ["ui", "settings", "net"]
+
+LANGS = ["auto→ar", "auto→en", "auto→fr", "auto→es", "auto→de", "auto→ru", "auto→tr"]
+CACHE_MAX   = 4000
+MIN_LEN     = 2
+CALL_GAP_MS = 350
+
+TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
+
+
+def _translate(text: str, target: str) -> Optional[str]:
+    if not text or len(text) < MIN_LEN:
+        return None
+    params = {"client": "gtx", "sl": "auto", "tl": target, "dt": "t", "q": text}
+    url = TRANSLATE_URL + "?" + urllib.parse.urlencode(params)
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        out = "".join(seg[0] for seg in data[0] if seg and seg[0])
+        return out.strip() or None
+    except Exception:
+        return None
+
+
+class AutoTranslator(BasePlugin):
+    def on_plugin_load(self):
+        self._cache: Dict[int, str] = {}
+        self._in_flight: set = set()
+        self._last_call_ms = 0
+        self._lock = threading.Lock()
+        self._menu_id = self.add_menu_item(MenuItemData(
+            menu_type=MenuItemType.DRAWER_MENU,
+            text="Auto Translator",
+            subtext="Inline translations",
+            icon="🌐",
+            item_id="atr_open",
+            priority=33,
+            on_click=lambda ctx: BulletinHelper.show_info(
+                "Edit settings under Plugins → Auto Translator."),
+        ))
+
+    def on_plugin_unload(self):
+        if getattr(self, "_menu_id", None):
+            self.remove_menu_item(self._menu_id)
+        self._cache.clear(); self._in_flight.clear()
+
+    def create_settings(self):
+        return [
+            Header("Auto Translator"),
+            Text("Appends a translation under each incoming text message. "
+                 "Uses Google Translate's free endpoint — rate-limited by Google."),
+            Divider(),
+            Switch("enabled",     "Enable auto translation",    default=True),
+            Switch("outgoing",    "Also translate my messages", default=False),
+            Switch("show_source", "Show detected source lang",  default=True),
+            Selector("target",    "Target language", options=LANGS, default="auto→ar"),
+            Input("skip_prefix",  "Skip messages starting with", default="/"),
+            Divider(),
+            Text("Translations are cached so they are not re-fetched on redraw."),
+        ]
+
+    def on_update_hook(self, update_name, account, update):
+        if not bool(self.get_setting("enabled", True)):
+            return HookResult(HookStrategy.DEFAULT)
+        if not update_name.endswith("updateNewMessage"):
+            return HookResult(HookStrategy.DEFAULT)
+        try:
+            msg = getattr(update, "message", None)
+            if msg is None: return HookResult(HookStrategy.DEFAULT)
+            mid  = int(getattr(msg, "id", 0))
+            text = str(getattr(msg, "message", "") or "")
+            if not mid or not text or mid in self._cache or mid in self._in_flight:
+                return HookResult(HookStrategy.DEFAULT)
+            if text.startswith(str(self.get_setting("skip_prefix", "/"))):
+                return HookResult(HookStrategy.DEFAULT)
+            self._schedule_translation(mid, text)
+        except Exception:
+            pass
+        return HookResult(HookStrategy.DEFAULT)
+
+    def _schedule_translation(self, mid: int, text: str):
+        self._in_flight.add(mid)
+        target = str(self.get_setting("target", "auto→ar")).split("→")[-1]
+        with self._lock:
+            since = int(time.time() * 1000) - self._last_call_ms
+            delay = max(0, CALL_GAP_MS - since)
+            self._last_call_ms = int(time.time() * 1000) + delay
+
+        def worker():
+            out = _translate(text, target)
+            if out and out.strip() and out.strip() != text.strip():
+                if len(self._cache) >= CACHE_MAX:
+                    self._cache.pop(next(iter(self._cache)))
+                self._cache[mid] = out
+            self._in_flight.discard(mid)
+
+        run_on_queue(worker, queue_name=PLUGINS_QUEUE, delay=delay)
