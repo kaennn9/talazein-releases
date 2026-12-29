@@ -25,7 +25,7 @@ __id__          = "ios_theme"
 __name__        = "iOS Theme"
 __description__ = "Generate an iOS-style .tdesktop-theme that repaints the whole UI."
 __author__      = "talazein"
-__version__     = "2.0.0"
+__version__     = "2.2.0"
 __icon__        = "✨"
 __desktop__     = True
 __desktop_os__  = "cross-platform"
@@ -491,11 +491,12 @@ class IOSTheme(BasePlugin):
             self.remove_menu_item(self._menu_id)
 
     def _open_panel(self):
-        self._panel = show_html(
-            PANEL_HTML, title="iOS Theme",
-            width=480, height=560,
+        show_html(
+            PANEL_HTML,
+            title="iOS Theme · Talazein",
+            width=460,
+            height=700,
             on_message=self._on_message,
-            on_close=lambda: setattr(self, "_panel", None),
         )
 
     def _on_message(self, message):
@@ -514,12 +515,6 @@ class IOSTheme(BasePlugin):
             path.write_text(body, encoding="utf-8")
             self._set_setting_safe("last_accent", accent_name)
             self._set_setting_safe("last_path", str(path))
-            if self._panel:
-                try:
-                    self._panel.eval("window.exdStatus(%s)" % json.dumps(
-                        f"Saved to: {path}"))
-                except Exception:
-                    pass
             BulletinHelper.show_success(f"iOS-{accent_name} theme saved to {path}")
         except Exception as e:
             BulletinHelper.show_info(f"Failed to write theme: {e}")
