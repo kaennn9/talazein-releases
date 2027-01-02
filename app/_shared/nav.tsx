@@ -194,10 +194,8 @@ export const SHARED_STYLES = `
 export function Footer() {
   return (
     <footer className="bottom">
-      <span>© {new Date().getFullYear()} telenex — مبني على Telegram · GPLv3</span>
-      <span>
-        <a href="https://github.com/kaennn9/talazein-releases">المستودع</a>
-      </span>
+      <span>© {new Date().getFullYear()} telenex</span>
+      <span>جميع الحقوق محفوظة</span>
     </footer>
   );
 }

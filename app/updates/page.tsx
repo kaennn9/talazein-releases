@@ -82,7 +82,7 @@ export default async function UpdatesPage() {
         <div className="eyebrow">سجل الإصدارات</div>
         <h1>التحديثات</h1>
         <p className="lead">
-          كل الإصدارات من <code>talazein-releases</code>، حيّة من GitHub.
+          كل الإصدارات اللي اتنشرت — بتتحدث تلقائياً.
         </p>
         <div className="stats">
           <div className="stat">
@@ -146,9 +146,6 @@ export default async function UpdatesPage() {
                 </div>
               )}
 
-              <a href={r.html_url} className="ghlink" target="_blank" rel="noopener">
-                عرض على GitHub ↗
-              </a>
             </article>
           );
         })}
