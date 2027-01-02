@@ -1,49 +1,32 @@
 import { TopNav, Footer, SHARED_STYLES } from "../_shared/nav";
+import {
+  IconUpdate, IconShield, IconLock, IconGlobe, IconLayers, IconBolt,
+} from "../_shared/icons";
 
 const FEATURES = [
   {
-    icon: "🔄",
+    Icon: IconUpdate,
     title: "تحديثات من غير وجع",
     desc: "التطبيق بيشوف آخر إصدار، ويعرض «تحديث الآن» أو «تأجيل»، وبيتحقق من البصمة قبل ما يثبّت. مفيش تحديث عشوائي.",
-    flow: [
-      ["فحص الإصدار", "تلقائي"],
-      ["تنزيل عند الطلب", "باختيارك"],
-      ["تحقق SHA-256", "قبل التثبيت"],
-    ] as const,
+    flow: [["فحص الإصدار", "تلقائي"], ["تنزيل عند الطلب", "باختيارك"], ["تحقق SHA-256", "قبل التثبيت"]] as const,
     big: true,
   },
   {
-    icon: "🛡️",
+    Icon: IconShield,
     title: "خصوصية بلا إضافات",
     desc: "مفيش إعلانات، مفيش تتبّع، ومفيش صلاحيات زيادة. التطبيق بيعمل اللي المفروض يعمله وخلاص.",
-    zeros: [
-      ["0", "إعلانات"],
-      ["0", "تتبّع"],
-      ["0", "صلاحيات زيادة"],
-    ] as const,
+    zeros: [["0", "إعلانات"], ["0", "تتبّع"], ["0", "صلاحيات زيادة"]] as const,
     big: true,
   },
-  {
-    icon: "🔒",
-    title: "تحديث فوق القديم",
-    desc: "كل إصدار بيتثبّت فوق اللي قبله على أندرويد، وبياناتك تفضل زي ما هي — من غير مسح أو إعداد من الأول.",
-  },
-  {
-    icon: "🔤",
-    title: "عربي من الأول",
-    desc: "واجهة RTL كاملة، خطوط عربية مقروءة، وتفاصيل مش مترجمة حرفيًا.",
-  },
-  {
-    icon: "🏗️",
-    title: "مبني على أساس محترم",
+  { Icon: IconLock, title: "تحديث فوق القديم",
+    desc: "كل إصدار بيتثبّت فوق اللي قبله على أندرويد، وبياناتك تفضل زي ما هي — من غير مسح أو إعداد من الأول." },
+  { Icon: IconGlobe, title: "عربي من الأول",
+    desc: "واجهة RTL كاملة، خطوط عربية مقروءة، وتفاصيل مش مترجمة حرفيًا." },
+  { Icon: IconLayers, title: "مبني على أساس محترم",
     desc: "مبني على Telegram Desktop و exteraGram، وكل حقوقهم محفوظة تحت GPLv3. الهوية جديدة، الأساس مش مخفي.",
-    big: true,
-  },
-  {
-    icon: "⚡",
-    title: "أداء",
-    desc: "بناء Release محسّن، بدون إضافات تقيلة، وملفات بحجم معقول.",
-  },
+    big: true },
+  { Icon: IconBolt, title: "أداء",
+    desc: "بناء Release محسّن، بدون إضافات تقيلة، وملفات بحجم معقول." },
 ];
 
 export default function FeaturesPage() {
@@ -61,7 +44,7 @@ export default function FeaturesPage() {
       <main className="grid">
         {FEATURES.map((f) => (
           <article key={f.title} className={`card ${f.big ? "big" : ""}`}>
-            <div className="ico">{f.icon}</div>
+            <div className="ico"><f.Icon size={28} /></div>
             <h3>{f.title}</h3>
             <p>{f.desc}</p>
             {f.flow && (
@@ -86,7 +69,11 @@ export default function FeaturesPage() {
       <style>{SHARED_STYLES + `
         .grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
         .card.big { grid-column: span 2; }
-        .ico { font-size: 32px; margin-bottom: 14px; }
+        .ico { width: 46px; height: 46px; border-radius: 13px; margin-bottom: 14px;
+          background: linear-gradient(180deg, #f5f5f7, #e8e8ed);
+          border: 1px solid rgba(0,0,0,.06); color: var(--accent);
+          display: grid; place-items: center;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.9); }
         .card h3 { margin: 0 0 8px; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
         .card p { color: var(--muted); margin: 0; font-size: 14.5px; line-height: 1.65; }
         .flow { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }

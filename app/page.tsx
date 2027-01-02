@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { TopNav, Footer, SHARED_STYLES } from "./_shared/nav";
+import {
+  IconUpdate, IconShield, IconLock, IconGlobe, IconLayers, IconBolt,
+  IconPhone, IconMonitor, IconCheck, IconDownload,
+} from "./_shared/icons";
 
 export const revalidate = 60;
 
@@ -43,12 +47,12 @@ function fmtSize(b: number) {
 }
 
 const FEATURES = [
-  { e: "🔄", t: "تحديثات من غير وجع", d: "فحص تلقائي لآخر إصدار، تحقق من البصمة قبل التثبيت، من غير تحديث عشوائي." },
-  { e: "🛡️", t: "خصوصية بلا إضافات", d: "صفر إعلانات، صفر تتبّع، صفر صلاحيات زيادة." },
-  { e: "🔒", t: "تحديث فوق القديم", d: "كل إصدار يتثبّت فوق اللي قبله — بياناتك تفضل زي ما هي." },
-  { e: "🔤", t: "عربي من الأول", d: "واجهة RTL كاملة، خطوط عربية مقروءة، ترجمة طبيعية." },
-  { e: "🏗️", t: "أساس محترم", d: "مبني على Telegram Desktop و exteraGram، كل الحقوق محفوظة تحت GPLv3." },
-  { e: "⚡", t: "أداء حقيقي", d: "بناء Release محسّن، بدون إضافات تقيلة، وملفات بحجم معقول." },
+  { Icon: IconUpdate, t: "تحديثات من غير وجع", d: "فحص تلقائي لآخر إصدار، تحقق من البصمة قبل التثبيت، من غير تحديث عشوائي." },
+  { Icon: IconShield, t: "خصوصية بلا إضافات", d: "صفر إعلانات، صفر تتبّع، صفر صلاحيات زيادة." },
+  { Icon: IconLock, t: "تحديث فوق القديم", d: "كل إصدار يتثبّت فوق اللي قبله — بياناتك تفضل زي ما هي." },
+  { Icon: IconGlobe, t: "عربي من الأول", d: "واجهة RTL كاملة، خطوط عربية مقروءة، ترجمة طبيعية." },
+  { Icon: IconLayers, t: "أساس محترم", d: "مبني على Telegram Desktop و exteraGram، كل الحقوق محفوظة تحت GPLv3." },
+  { Icon: IconBolt, t: "أداء حقيقي", d: "بناء Release محسّن، بدون إضافات تقيلة، وملفات بحجم معقول." },
 ];
 
 const STEPS = [
@@ -75,12 +79,12 @@ export default async function Home() {
         <div className="cta">
           {apk && (
             <a href={apk.browser_download_url} className="btn primary">
-              <span className="emoji">📱</span> تحميل Android <span className="sz">{fmtSize(apk.size)}</span>
+              <IconPhone size={16} /> تحميل Android <span className="sz">{fmtSize(apk.size)}</span>
             </a>
           )}
           {exe && (
             <a href={exe.browser_download_url} className="btn primary">
-              <span className="emoji">💻</span> تحميل Windows <span className="sz">{fmtSize(exe.size)}</span>
+              <IconMonitor size={16} /> تحميل Windows <span className="sz">{fmtSize(exe.size)}</span>
             </a>
           )}
           <Link href="/updates" className="btn ghost">كل الإصدارات ({total})</Link>
@@ -122,7 +126,7 @@ export default async function Home() {
         <div className="fgrid">
           {FEATURES.map((f) => (
             <article key={f.t} className="card fcard">
-              <div className="ico"><span className="emoji">{f.e}</span></div>
+              <div className="ico"><f.Icon size={28} /></div>
               <h3>{f.t}</h3>
               <p>{f.d}</p>
             </article>
@@ -172,9 +176,9 @@ export default async function Home() {
             <h2>نسخة نضيفة من الأول.</h2>
             <p>مفيش إضافات مخفية، ولا حاجات بتشتغل في الخلفية من غير ما تعرف.</p>
             <ul className="ticks">
-              <li><span className="emoji">✅</span> ملفات نهائية بس</li>
-              <li><span className="emoji">✅</span> فحص آلي قبل النشر</li>
-              <li><span className="emoji">✅</span> تحديثات بتتحقق من البصمة</li>
+              <li><IconCheck size={16} /> ملفات نهائية بس</li>
+              <li><IconCheck size={16} /> فحص آلي قبل النشر</li>
+              <li><IconCheck size={16} /> تحديثات بتتحقق من البصمة</li>
             </ul>
           </div>
           <div className="manifest">
@@ -224,7 +228,11 @@ export default async function Home() {
 
         .fgrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
         .fcard { display: flex; flex-direction: column; }
-        .ico { font-size: 34px; margin-bottom: 14px; line-height: 1; }
+        .ico { width: 44px; height: 44px; border-radius: 12px; margin-bottom: 14px;
+          background: linear-gradient(180deg, #f5f5f7, #e8e8ed);
+          border: 1px solid rgba(0,0,0,.06); color: var(--accent);
+          display: grid; place-items: center;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.9); }
         .fcard h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
         .fcard p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0; }
 
