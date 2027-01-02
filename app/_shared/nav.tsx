@@ -30,6 +30,8 @@ export const SHARED_STYLES = `
   :root { color-scheme: dark; }
   html, body { margin: 0; padding: 0; background: #08090b; color: #f2f2f7;
     font-family: -apple-system,"SF Pro Text","Helvetica Neue",Segoe UI,Roboto,"Noto Naskh Arabic",system-ui,sans-serif; }
+  .emoji { font-family: "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",EmojiOne Color,sans-serif;
+    font-style: normal; display: inline-block; line-height: 1; }
   body { background:
     radial-gradient(1200px 500px at 85% -10%, rgba(10,132,255,.18), transparent 60%),
     radial-gradient(900px 400px at -10% 10%, rgba(94,92,230,.18), transparent 60%),
