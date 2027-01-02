@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 export function middleware(request: NextRequest) {
   if (request.nextUrl.pathname === "/") {
-    return NextResponse.rewrite(new URL("/legacy-home.html", request.url));
+    return NextResponse.rewrite(new URL("/legacy-home", request.url));
   }
 }
 
