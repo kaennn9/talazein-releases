@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const revalidate = 180;
+export const revalidate = 60;
 
 interface GHAsset {
   name: string;
@@ -27,7 +27,7 @@ async function fetchAllReleases(): Promise<GHRelease[]> {
     const r = await fetch(
       `https://api.github.com/repos/kaennn9/talazein-releases/releases?per_page=100&page=${page}`,
       {
-        next: { revalidate: 180 },
+        next: { revalidate: 60 },
         headers: { Accept: "application/vnd.github+json" },
       },
     );

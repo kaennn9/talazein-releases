@@ -13,7 +13,7 @@ async function getAll(): Promise<GHRelease[]> {
   try {
     const r = await fetch(
       "https://api.github.com/repos/kaennn9/talazein-releases/releases?per_page=30",
-      { next: { revalidate: 300 }, headers: { Accept: "application/vnd.github+json" } },
+      { next: { revalidate: 60 }, headers: { Accept: "application/vnd.github+json" } },
     );
     if (!r.ok) return [];
     return await r.json();
