@@ -2,15 +2,16 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Talazein — تحميل",
+  title: "telenex — مراسلة سريعة وخاصة",
   description:
-    "Talazein — تطبيق مراسلة سريع، عربي بالكامل، بتحديثات موثوقة. Android · Windows · Plugins.",
-  metadataBase: new URL("https://talazein.vercel.app"),
+    "telenex — نسخة عربية نظيفة من Telegram بتحديثات موثوقة وتصميم iOS-style فضي.",
+  metadataBase: new URL("https://talazein-two.vercel.app"),
+  icons: { icon: "/logo.png", apple: "/logo.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#08090b",
-  colorScheme: "dark",
+  themeColor: "#f2f2f4",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

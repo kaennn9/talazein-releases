@@ -119,41 +119,41 @@ export default async function StatusPage() {
       <Footer />
       <style>{SHARED_STYLES + `
         .rel-pill { display: inline-block; margin-top: 14px; padding: 6px 12px;
-          background: rgba(10,132,255,.14); color: #6ab3ff; border-radius: 999px; font-size: 13px; }
+          background: rgba(0,122,255,.1); color: var(--accent); border-radius: 999px; font-size: 13px; }
         .overall { display: grid; grid-template-columns: auto 1fr auto; gap: 20px; align-items: center;
           padding: 24px; border-radius: 20px; margin-bottom: 20px;
-          background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+          background: var(--surface); border: 1px solid var(--line);
           backdrop-filter: blur(14px) saturate(140%); }
         .overall h2 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
-        .overall p { margin: 0; color: #9a9aa3; font-size: 13px; }
+        .overall p { margin: 0; color: var(--muted); font-size: 13px; }
         .overall .orb { width: 52px; height: 52px; border-radius: 50%;
-          background: radial-gradient(circle at 30% 30%, #30d158, #1c7a36);
+          background: radial-gradient(circle at 30% 30%, #248a3d, #1c7a36);
           box-shadow: 0 0 22px rgba(48,209,88,.5); }
-        .overall.warn .orb { background: radial-gradient(circle at 30% 30%, #ffd60a, #a87c00);
+        .overall.warn .orb { background: radial-gradient(circle at 30% 30%, #b25000, #a87c00);
           box-shadow: 0 0 22px rgba(255,214,10,.5); }
-        .overall.bad .orb { background: radial-gradient(circle at 30% 30%, #ff453a, #8a2119);
+        .overall.bad .orb { background: radial-gradient(circle at 30% 30%, #c4271f, #8a2119);
           box-shadow: 0 0 22px rgba(255,69,58,.5); }
-        .overall .stamp { text-align: end; font-size: 12px; color: #9a9aa3; }
-        .overall .stamp b { display: block; color: #f2f2f7; font-size: 14px; margin-bottom: 2px;
+        .overall .stamp { text-align: end; font-size: 12px; color: var(--muted); }
+        .overall .stamp b { display: block; color: var(--text); font-size: 14px; margin-bottom: 2px;
           font-family: ui-monospace,Menlo,monospace; }
         .svc-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 12px; margin-bottom: 22px; }
-        .svc { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+        .svc { background: var(--surface); border: 1px solid var(--line);
           border-radius: 16px; padding: 16px; backdrop-filter: blur(14px); }
         .svc .svc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-        .svc .dot { width: 9px; height: 9px; border-radius: 50%; background: #9a9aa3;
+        .svc .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted);
           box-shadow: 0 0 10px currentColor; }
-        .svc.ok .dot { background: #30d158; color: #30d158; }
-        .svc.bad .dot { background: #ff453a; color: #ff453a; }
+        .svc.ok .dot { background: #248a3d; color: #248a3d; }
+        .svc.bad .dot { background: #c4271f; color: #c4271f; }
         .svc .name { flex: 1; font-weight: 600; font-size: 14px; }
-        .svc .lat { color: #9a9aa3; font-size: 12px; font-family: ui-monospace,Menlo,monospace; }
-        .svc .desc { color: #9a9aa3; font-size: 11.5px; font-family: ui-monospace,Menlo,monospace;
-          padding: 8px 0; border-top: 1px dashed rgba(255,255,255,.05);
-          border-bottom: 1px dashed rgba(255,255,255,.05); margin-bottom: 8px; }
-        .svc .svc-foot { display: flex; justify-content: space-between; font-size: 12px; color: #9a9aa3; }
-        .svc .svc-foot .meta { color: #ddd; font-family: ui-monospace,Menlo,monospace; }
-        .quiet { text-align: center; padding: 20px; color: #9a9aa3; font-size: 13px;
-          background: rgba(255,255,255,.02); border-radius: 14px;
-          border: 1px dashed rgba(255,255,255,.06); }
+        .svc .lat { color: var(--muted); font-size: 12px; font-family: ui-monospace,Menlo,monospace; }
+        .svc .desc { color: var(--muted); font-size: 11.5px; font-family: ui-monospace,Menlo,monospace;
+          padding: 8px 0; border-top: 1px dashed var(--line);
+          border-bottom: 1px dashed var(--line); margin-bottom: 8px; }
+        .svc .svc-foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+        .svc .svc-foot .meta { color: var(--text); font-family: ui-monospace,Menlo,monospace; }
+        .quiet { text-align: center; padding: 20px; color: var(--muted); font-size: 13px;
+          background: rgba(0,0,0,.02); border-radius: 14px;
+          border: 1px dashed var(--line); }
         @media (max-width: 640px) {
           .overall { grid-template-columns: 1fr; text-align: center; }
           .overall .stamp { text-align: center; }

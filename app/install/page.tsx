@@ -66,31 +66,31 @@ export default function InstallPage() {
       <Footer />
       <style>{SHARED_STYLES + `
         .steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 40px; }
-        .step { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06);
+        .step { background: var(--surface); border: 1px solid var(--line);
           border-radius: 18px; padding: 24px; position: relative; backdrop-filter: blur(14px); }
         .step .num { display: inline-block; font: 700 14px ui-monospace,Menlo,monospace;
-          color: #6ab3ff; padding: 4px 10px; background: rgba(10,132,255,.14);
+          color: var(--accent); padding: 4px 10px; background: rgba(0,122,255,.1);
           border-radius: 999px; margin-bottom: 14px; letter-spacing: 1px; }
         .step h3 { margin: 0 0 8px; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
-        .step p { color: #9a9aa3; font-size: 14.5px; line-height: 1.65; margin: 0 0 14px; }
+        .step p { color: var(--muted); font-size: 14.5px; line-height: 1.65; margin: 0 0 14px; }
         .dls { display: flex; gap: 8px; }
         .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px;
           border-radius: 999px; font: 600 13px system-ui; transition: .15s; }
-        .btn.primary { background: #0a84ff; color: #fff; box-shadow: 0 6px 16px rgba(10,132,255,.4); }
+        .btn.primary { background: linear-gradient(180deg, #0a84ff, #0064d6); color: var(--text); box-shadow: 0 4px 12px rgba(0,122,255,.3); }
         .btn.primary:hover { filter: brightness(1.1); }
 
         .band { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px;
           background: linear-gradient(135deg, rgba(10,132,255,.08), rgba(94,92,230,.08));
           border: 1px solid rgba(255,255,255,.07); border-radius: 22px; padding: 30px; }
         .band h2 { margin: 0 0 10px; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
-        .band p { color: #9a9aa3; font-size: 15px; line-height: 1.7; margin: 0 0 18px; }
+        .band p { color: var(--muted); font-size: 15px; line-height: 1.7; margin: 0 0 18px; }
         .ticks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-        .ticks li { color: #f2f2f7; font-size: 14px; }
-        .manifest { background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.06);
+        .ticks li { color: var(--text); font-size: 14px; }
+        .manifest { background: var(--silver-3); border: 1px solid var(--line);
           border-radius: 14px; overflow: hidden; font-family: ui-monospace,Menlo,monospace; font-size: 12.5px; }
         .manifest-head { display: flex; justify-content: space-between; align-items: center;
-          padding: 10px 14px; background: rgba(255,255,255,.02); color: #9a9aa3;
-          border-bottom: 1px solid rgba(255,255,255,.05); }
+          padding: 10px 14px; background: rgba(0,0,0,.02); color: var(--muted);
+          border-bottom: 1px solid var(--line); }
         .lights { display: flex; gap: 5px; }
         .lights i { width: 10px; height: 10px; border-radius: 50%; background: #3a3a3c; display: inline-block; }
         .lights i:nth-child(1) { background: #ff5f57; }
@@ -99,9 +99,9 @@ export default function InstallPage() {
         .mrow { display: flex; justify-content: space-between; padding: 9px 14px;
           border-bottom: 1px solid rgba(255,255,255,.03); }
         .mrow:last-child { border-bottom: none; }
-        .mk { color: #9a9aa3; }
-        .mv { color: #ddd; }
-        .mv.ok { color: #30d158; }
+        .mk { color: var(--muted); }
+        .mv { color: var(--text); }
+        .mv.ok { color: #248a3d; }
         @media (max-width: 760px) {
           .steps { grid-template-columns: 1fr; }
           .band { grid-template-columns: 1fr; }
