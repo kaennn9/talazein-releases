@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { TopNav, Footer, SHARED_STYLES } from "../_shared/nav";
+import { IconDownload } from "../_shared/icons";
 
 export const revalidate = 60;
 
@@ -75,17 +76,7 @@ export default async function UpdatesPage() {
 
   return (
     <div className="page">
-      <nav className="topnav">
-        <Link href="/" className="brand">
-          <span className="logo">t</span>
-          <span>telenex</span>
-        </Link>
-        <div className="navlinks">
-          <Link href="/">الرئيسية</Link>
-          <Link href="/updates" className="active">التحديثات</Link>
-          <Link href="/plugins">Plugins</Link>
-        </div>
-      </nav>
+      <TopNav active="/updates" />
 
       <header className="hero">
         <div className="eyebrow">سجل الإصدارات</div>
@@ -146,7 +137,7 @@ export default async function UpdatesPage() {
                       className="asset"
                       download
                     >
-                      <span className="aname">⬇ {a.name}</span>
+                      <span className="aname"><IconDownload size={14} /> {a.name}</span>
                       <span className="ainfo">
                         {fmtSize(a.size)} · {a.download_count.toLocaleString("ar-EG")} تنزيل
                       </span>
@@ -167,47 +158,10 @@ export default async function UpdatesPage() {
         )}
       </main>
 
-      <footer className="bottom">
-        <span>© {new Date().getFullYear()} telenex</span>
-        <span>
-          <a href="https://github.com/kaennn9/talazein-releases">المستودع</a>
-        </span>
-      </footer>
+      <Footer />
 
-      <style>{`
-        :root { color-scheme: dark; }
-        html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
-          font-family: -apple-system,"SF Pro Text","Helvetica Neue",Segoe UI,Roboto,"Noto Naskh Arabic",system-ui,sans-serif; }
-        body { background:
-          radial-gradient(1200px 500px at 85% -10%, rgba(0,122,255,.1), transparent 60%),
-          radial-gradient(900px 400px at -10% 10%, rgba(175,82,222,.06), transparent 60%),
-          var(--bg); min-height: 100vh; }
-        a { color: inherit; text-decoration: none; }
-        code { background: rgba(127,127,127,.18); padding: 2px 7px; border-radius: 7px;
-          font: 500 12px ui-monospace,"SF Mono",Menlo,Consolas,monospace; }
-        .page { max-width: 1040px; margin: 0 auto; padding: 24px 20px 80px; }
-
-        .topnav { display: flex; justify-content: space-between; align-items: center;
-          padding: 12px 0 24px; border-bottom: 1px solid var(--line); margin-bottom: 36px; }
-        .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; }
-        .logo { width: 34px; height: 34px; border-radius: 11px;
-          background: linear-gradient(135deg, #0a84ff, #5e5ce6);
-          display: grid; place-items: center; color: var(--text); font-weight: 700;
-          box-shadow: 0 6px 20px rgba(10,132,255,.4), inset 0 0 0 .5px rgba(255,255,255,.3); }
-        .navlinks { display: flex; gap: 6px; }
-        .navlinks a { padding: 7px 14px; border-radius: 999px; font-size: 14px; opacity: .75;
-          transition: .15s; }
-        .navlinks a:hover { opacity: 1; background: var(--surface); }
-        .navlinks a.active { background: rgba(0,122,255,.1); color: var(--accent); opacity: 1; }
-
-        .hero { padding: 20px 0 40px; border-bottom: 1px solid var(--line); margin-bottom: 36px; }
-        .eyebrow { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
-        .hero h1 { margin: 0 0 12px; font-size: 48px; letter-spacing: -.03em; font-weight: 700;
-          background: linear-gradient(180deg, #1d1d1f 0%, #3c3c43 100%);
-          -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-        .lead { color: var(--muted); font-size: 17px; margin: 0 0 24px; }
-
-        .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+      <style>{SHARED_STYLES + `
+        .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 24px; }
         .stat { background: var(--surface); border: 1px solid var(--line);
           border-radius: 16px; padding: 16px; backdrop-filter: blur(14px) saturate(140%); }
         .stat .k { color: var(--muted); font-size: 12px; margin-bottom: 4px; }
