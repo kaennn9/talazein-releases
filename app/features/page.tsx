@@ -1,0 +1,115 @@
+import { TopNav, Footer, SHARED_STYLES } from "../_shared/nav";
+
+const FEATURES = [
+  {
+    icon: "🔄",
+    title: "تحديثات من غير وجع",
+    desc: "التطبيق بيشوف آخر إصدار، ويعرض «تحديث الآن» أو «تأجيل»، وبيتحقق من البصمة قبل ما يثبّت. مفيش تحديث عشوائي.",
+    flow: [
+      ["فحص الإصدار", "تلقائي"],
+      ["تنزيل عند الطلب", "باختيارك"],
+      ["تحقق SHA-256", "قبل التثبيت"],
+    ] as const,
+    big: true,
+  },
+  {
+    icon: "🛡️",
+    title: "خصوصية بلا إضافات",
+    desc: "مفيش إعلانات، مفيش تتبّع، ومفيش صلاحيات زيادة. التطبيق بيعمل اللي المفروض يعمله وخلاص.",
+    zeros: [
+      ["0", "إعلانات"],
+      ["0", "تتبّع"],
+      ["0", "صلاحيات زيادة"],
+    ] as const,
+    big: true,
+  },
+  {
+    icon: "🔒",
+    title: "تحديث فوق القديم",
+    desc: "كل إصدار بيتثبّت فوق اللي قبله على أندرويد، وبياناتك تفضل زي ما هي — من غير مسح أو إعداد من الأول.",
+  },
+  {
+    icon: "🔤",
+    title: "عربي من الأول",
+    desc: "واجهة RTL كاملة، خطوط عربية مقروءة، وتفاصيل مش مترجمة حرفيًا.",
+  },
+  {
+    icon: "🏗️",
+    title: "مبني على أساس محترم",
+    desc: "مبني على Telegram Desktop و exteraGram، وكل حقوقهم محفوظة تحت GPLv3. الهوية جديدة، الأساس مش مخفي.",
+    big: true,
+  },
+  {
+    icon: "⚡",
+    title: "أداء",
+    desc: "بناء Release محسّن، بدون إضافات تقيلة، وملفات بحجم معقول.",
+  },
+];
+
+export default function FeaturesPage() {
+  return (
+    <div className="page">
+      <TopNav active="/features" />
+      <header className="hero">
+        <div className="eyebrow">ليه telenex</div>
+        <h1>مش مجرد نسخة تانية.</h1>
+        <p className="lead">
+          كل تفصيلة هنا معمولة لسبب: ثبات النسخة، سرعة الوصول، وتجربة عربية حقيقية.
+        </p>
+      </header>
+
+      <main className="grid">
+        {FEATURES.map((f) => (
+          <article key={f.title} className={`card ${f.big ? "big" : ""}`}>
+            <div className="ico">{f.icon}</div>
+            <h3>{f.title}</h3>
+            <p>{f.desc}</p>
+            {f.flow && (
+              <div className="flow">
+                {f.flow.map(([k, v]) => (
+                  <div key={k} className="row"><span>{k}</span><span className="tag">{v}</span></div>
+                ))}
+              </div>
+            )}
+            {f.zeros && (
+              <div className="zeros">
+                {f.zeros.map(([n, l]) => (
+                  <div key={l}><b>{n}</b><span>{l}</span></div>
+                ))}
+              </div>
+            )}
+          </article>
+        ))}
+      </main>
+
+      <Footer />
+      <style>{SHARED_STYLES + `
+        .grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+        .card.big { grid-column: span 2; }
+        .ico { font-size: 32px; margin-bottom: 14px; }
+        .card h3 { margin: 0 0 8px; font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
+        .card p { color: #9a9aa3; margin: 0; font-size: 14.5px; line-height: 1.65; }
+        .flow { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .row { display: flex; justify-content: space-between; align-items: center;
+          padding: 10px 14px; background: rgba(0,0,0,.18); border-radius: 12px;
+          border: 1px solid rgba(255,255,255,.05); font-size: 13px; }
+        .tag { background: rgba(10,132,255,.15); color: #6ab3ff; padding: 3px 9px;
+          border-radius: 999px; font-size: 11px; font-weight: 600; }
+        .zeros { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 20px; }
+        .zeros div { text-align: center; padding: 14px 10px; background: rgba(0,0,0,.2);
+          border-radius: 12px; border: 1px solid rgba(255,255,255,.05); }
+        .zeros b { display: block; font-size: 30px; font-weight: 700; color: #6ab3ff;
+          letter-spacing: -.02em; margin-bottom: 2px; }
+        .zeros span { color: #9a9aa3; font-size: 11.5px; }
+        @media (max-width: 860px) {
+          .grid { grid-template-columns: repeat(2,1fr); }
+          .card.big { grid-column: span 2; }
+        }
+        @media (max-width: 560px) {
+          .grid { grid-template-columns: 1fr; }
+          .card.big { grid-column: span 1; }
+        }
+      `}</style>
+    </div>
+  );
+}
